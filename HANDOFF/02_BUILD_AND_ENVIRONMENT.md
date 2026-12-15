@@ -3,11 +3,12 @@
 ## Real verified baseline
 Latest public signed release v1.3.1 was produced by GitHub Actions and marked success:
 https://github.com/sangkukzoa-ctrl/assets/actions/runs/42159936750
+This is a historical run in the legacy repository, now `sangkukzoa-ctrl/assets-human-only`. Runs do not migrate between repositories, so the link keeps the old repository name and resolves through the rename.
 
 Source ZIP is official asset:
-https://github.com/sangkukzoa-ctrl/assets/releases/download/v1.3.1/JustPDFtoImage-v1.3.1-Source.zip
+https://github.com/sangkukzoa-ctrl/JustPDFToImage/releases/download/v1.3.1/JustPDFtoImage-v1.3.1-Source.zip
 
-It was SHA256-verified and materialized as text files in this branch under project/ (see materialization workflow run for proof). If future Chat LLM has GitHub read access, operate on this tree; do not reverse-engineer APK or guess from prior chat.
+It was SHA256-verified and materialized as text files under project/ on `main` (see the materialization workflow run for proof). If future Chat LLM has GitHub read access, operate on this tree; do not reverse-engineer APK or guess from prior chat.
 
 ## Pinned environment (from actual source/workflow)
 - Runner: ubuntu-latest (GitHub-hosted). No user-side Android Studio or SDK required.
@@ -19,8 +20,8 @@ It was SHA256-verified and materialized as text files in this branch under proje
 - dependency: com.tom-roush:pdfbox-android:2.0.27.0 for original JPEG extraction; rasterization from built-in PdfRenderer.
 - GitHub Actions artifacts must be retrieved explicitly after confirmed success.
 
-## Safe nonpublishing continuous integration for HANDOFF branch
-Workflow: .github/workflows/pdfimage-handoff-ci.yml on branch pdfimage-handoff/2026-11-26. It runs:
+## Safe nonpublishing continuous integration
+Workflow: .github/workflows/pdfimage-handoff-ci.yml on branch `main`. It runs:
 1. Checkout
 2. Set up Java 17
 3. Install Android SDK platform 36 and build-tools 36.0.0
@@ -50,11 +51,10 @@ Expected outputs relative to project:
 Never describe these as production updates.
 
 ## GitHub structure and hazards
-- Github repository: sangkukzoa-ctrl/assets (contains unrelated content).
-- main is an unrelated assets branch and must remain untouched.
-- Last published release branch: pdfimage-ci/v1.3.1. This contains encrypted/compressed payload, release signing choreography and is NOT a clean working source root. Its workflow is hard-coded to refuse redeploying v1.3.1.
-- Clean handoff working branch: pdfimage-handoff/2026-11-26; **all readable actual source in project/**.
-- Handoff documents: HANDOFF/. Machine-readable state: HANDOFF/STATE.json. Tasks: HANDOFF/TASKS.md.
-- Future development should use isolated successor branch based on the handoff branch (or a distinct dedicated repo when available), never changing unrelated assets/main.
-- Branch creation, file push, Actions run and artifact download must be verified from actual tool responses. GitHub connector may be read-only inside ChatLLM; never claim actions if not actually executed.
+- GitHub repository: **sangkukzoa-ctrl/JustPDFToImage** — dedicated to this app. `main` is the only branch.
+- Source root: `project/`. Handoff documents: `HANDOFF/`. Machine-readable state: `HANDOFF/STATE.json`. Tasks: `HANDOFF/TASKS.md`.
+- Historical release branches `pdfimage-ci/v1.3.0` and `pdfimage-ci/v1.3.1` no longer exist. Their workflows (`pdfimage-release.yml`, `pdfimage-release-v131.yml`) remain as historical records only: both are pinned to those deleted branches and deliberately refuse to overwrite an existing release. They must NOT be reused as the future release process without careful revision.
+- `pdfimage-handoff-export.yml` and `pdfimage-handoff-materialize.yml` are one-shot historical tools pinned to the deleted handoff branch. They will not run again.
+- Legacy mirror: the old shared repository `sangkukzoa-ctrl/assets` was renamed to `sangkukzoa-ctrl/assets-human-only`. It still carries the v1.3.1 and v1.3.0 releases so old blog links work. Do not develop there.
+- Branch creation, file push, Actions run and artifact download must be verified from actual tool responses. Never claim actions if not actually executed.
 - Release and signing are never automatic side effects of a development commit.
