@@ -27,7 +27,8 @@
     "source_tag_commit": "8394fbb356a810243d3f4dc8d5259be4580648f8",
     "verified_build_run": "https://github.com/sangkukzoa-ctrl/assets/actions/runs/42159936750",
     "verified_build_run_note": "historical run in the legacy repository (now assets-human-only); runs do not migrate",
-    "legacy_mirror": "https://github.com/sangkukzoa-ctrl/assets-human-only/releases/tag/v1.3.1"
+    "legacy_mirror": null,
+    "legacy_mirror_removed": "2026-12-16 — v1.3.1 and v1.3.0 releases and tags deleted from assets-human-only after the blog links were repointed here; the old URLs now return 404 by design"
   },
   "project_source": {
     "git_repository": "sangkukzoa-ctrl/JustPDFToImage",
@@ -86,7 +87,7 @@
   "distribution": {
     "primary": "Google Play (decision 2026-12-15)",
     "github_releases": "frozen at v1.3.1; no further GitHub releases planned",
-    "legacy_links": "v1.3.1 and v1.3.0 remain in sangkukzoa-ctrl/assets-human-only for existing Naver blog links",
+    "legacy_links": "none — the v1.3.1 and v1.3.0 releases and tags were deleted from sangkukzoa-ctrl/assets-human-only on 2026-12-16",
     "korean_promotion": "Naver Blog",
     "samsung_galaxy_store": "not pursued after an eligibility problem in the user's account"
   },
@@ -117,8 +118,10 @@
       "v1.3.0"
     ],
     "release_asset_digest_match": "8/8 sha256 identical between the dedicated repository and the legacy mirror",
-    "legacy_mirror_retained": "v1.3.1 and v1.3.0 remain in assets-human-only so existing Naver blog links keep resolving",
-    "actions_runs": "GitHub Actions runs do not migrate; historical run links keep the sangkukzoa-ctrl/assets host and resolve through the rename"
+    "legacy_mirror_retained": "no longer retained; removed 2026-12-16",
+    "actions_runs": "GitHub Actions runs do not migrate; historical run links keep the sangkukzoa-ctrl/assets host and resolve through the rename",
+    "legacy_mirror_removed": "2026-12-16 — releases v1.3.1 (id 436087857) and v1.3.0 (id 435513786) deleted, then tags v1.3.1 and v1.3.0 deleted; both now return 404",
+    "migration_closed": "2026-12-16 — zero JustPDFtoImage residue left in assets-human-only: 0 releases, 0 tags, 0 branches, 0 files"
   },
   "signing": {
     "published_apk_v131": "signed with the original v1.3.0 production identity; v1.3.0 users can update in place",
@@ -137,6 +140,22 @@
     "original_post": "blog/naver-post-v1.3.1-original.md",
     "link_policy": "every link points at sangkukzoa-ctrl/JustPDFtoImage; the old sangkukzoa-ctrl/assets paths are not used",
     "links_verified": "2026-12-16: release page, v1.3.1 APK, v1.3.0 APK and the issues page all return HTTP 200",
-    "pending_user_action": "paste the updated post into the blog, then the v1.3.0/v1.3.1 releases can be deleted from assets-human-only"
+    "pending_user_action": null,
+    "published": "2026-12-16 — the user pasted the updated post into the Naver blog",
+    "post_publication_note": "the distribution paragraph still describes GitHub-only direct distribution; revise it when the Play listing goes live"
+  },
+  "migration_closure": {
+    "date": "2026-12-16",
+    "trigger": "the user confirmed the blog post was updated and published with the new repository links",
+    "pre_delete_verification": "all 8 release assets (4 in v1.3.1, 4 in v1.3.0) matched by sha256 digest and byte size between assets-human-only and JustPDFtoImage",
+    "deleted": [
+      "release v1.3.1 (id 436087857)",
+      "release v1.3.0 (id 435513786)",
+      "tag v1.3.1",
+      "tag v1.3.0"
+    ],
+    "post_delete_verification": "releases/tags/v1.3.1 -> 404, releases/tags/v1.3.0 -> 404, matching-refs tags/v1.3 -> [], no pdfimage ref among 89 refs, no pdfimage branch, no pdfimage file on main",
+    "new_repository_links_after_deletion": "release page, v1.3.1 APK and v1.3.0 APK all return HTTP 200",
+    "residue_left_in_legacy_repository": "none for this app; the remaining 28 releases and 23 tags belong to ChatLens, RGB Blocks, Image Order and SymPad and are outside this session's scope"
   }
 }
