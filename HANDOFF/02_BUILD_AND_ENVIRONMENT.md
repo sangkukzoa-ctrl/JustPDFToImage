@@ -55,6 +55,6 @@ Never describe these as production updates.
 - Source root: `project/`. Handoff documents: `HANDOFF/`. Machine-readable state: `HANDOFF/STATE.json`. Tasks: `HANDOFF/TASKS.md`.
 - Historical release branches `pdfimage-ci/v1.3.0` and `pdfimage-ci/v1.3.1` no longer exist. Their workflows (`pdfimage-release.yml`, `pdfimage-release-v131.yml`) remain as historical records only: both are pinned to those deleted branches and deliberately refuse to overwrite an existing release. They must NOT be reused as the future release process without careful revision.
 - `pdfimage-handoff-export.yml` and `pdfimage-handoff-materialize.yml` are one-shot historical tools pinned to the deleted handoff branch. They will not run again.
-- Legacy mirror: the old shared repository `sangkukzoa-ctrl/assets` was renamed to `sangkukzoa-ctrl/assets-human-only`. It still carries the v1.3.1 and v1.3.0 releases so old blog links work. Do not develop there.
+- Legacy repository: the old shared repository `sangkukzoa-ctrl/assets` was renamed to `sangkukzoa-ctrl/assets-human-only`. Its v1.3.1 and v1.3.0 releases and tags were deleted on 2026-12-16, so it no longer holds any part of this app. Do not develop there.
 - Branch creation, file push, Actions run and artifact download must be verified from actual tool responses. Never claim actions if not actually executed.
 - Release and signing are never automatic side effects of a development commit.
