@@ -1,4 +1,4 @@
-# TASKS — 2026-11-26, updated 2026-12-15
+# TASKS — 2026-11-26, updated 2026-12-16
 
 ## Approved active tasks
 **NONE.** The user explicitly requested **handoff only**. No new implementation, bug fix, CI run, app store registration, new tag, or release has been assigned.
@@ -20,6 +20,8 @@
 - [x] Rewrote every handoff document that still pointed at `sangkukzoa-ctrl/assets`.
 - [x] Repointed `.github/workflows/pdfimage-handoff-ci.yml` from the deleted handoff branch to `main` so the nonpublishing CI can actually run.
 - [x] Recorded the Play-first distribution decision and the new per-app upload key policy in `03_RELEASE_AND_SECURITY.md` and `STATE.json`.
+- [x] Confirmed the first nonpublishing CI run in the dedicated repository: run `49571017937` completed/success on `main` at `5a608ebde0` (2026-12-15T15:07:08Z). The build environment is live; the "CI result pending" item is closed.
+- [x] Confirmed with the migration session that `v1.3.0`/`v1.3.1` left in `assets-human-only` are intentional Naver-blog link preservation, not migration omission. Delete them only after the blog links point at this repository.
 
 ## Known stale artifacts (intentional, do not treat as current)
 - `HANDOFF/JustPDFtoImage_ChatLLM_Handoff_20261126.zip` is the 2026-11-26 snapshot of these documents. The live files in `HANDOFF/` are authoritative.
