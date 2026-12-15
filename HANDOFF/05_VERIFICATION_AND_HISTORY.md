@@ -8,7 +8,8 @@
 - 2026-11-06: v1.3.1 published under final name "Just PDF to Image", credited to "2bornot"; Korean/English UI; signed with production identity from v1.3.0; success in the historical run https://github.com/sangkukzoa-ctrl/assets/actions/runs/42159936750 (legacy repository, now `assets-human-only`).
 - Play Store ($25 developer fee) and Galaxy Store (seller eligibility barriers reported by user) were set aside at that time. Github Releases + Naver blog became the distribution path.
 - 2026-11-26: handoff only; no new feature/release request. Official v1.3.1 Source.zip restored to readable project/ and compared against published SHA256.
-- 2026-12-15: repository split. The app moved out of the shared `sangkukzoa-ctrl/assets` repository into the dedicated `sangkukzoa-ctrl/JustPDFToImage`, with `main` as the only branch and `project/` as the source root. The `v1.3.1` and `v1.3.0` releases were copied byte-for-byte — all 8 asset digests match — and remain in `assets-human-only` as legacy link targets. The old repository was renamed `assets-human-only`.
+- 2026-12-15: repository split. The app moved out of the shared `sangkukzoa-ctrl/assets` repository into the dedicated `sangkukzoa-ctrl/JustPDFToImage`, with `main` as the only branch and `project/` as the source root. The `v1.3.1` and `v1.3.0` releases were copied byte-for-byte — all 8 asset digests match — and were mirrored in `assets-human-only` as legacy link targets. The old repository was renamed `assets-human-only`.
+- 2026-12-16: migration closed. The blog post was republished with its links pointing here; then the `v1.3.1` and `v1.3.0` releases and tags were deleted from `assets-human-only` after re-verifying all 8 asset digests. Zero residue of this app remains there.
 - 2026-12-15: distribution decision reversed — Google Play becomes the primary channel and GitHub Releases are frozen at v1.3.1. The old v1.3.0 signing key is not being recovered; a new per-app upload key is used under Play App Signing, so GitHub-installed users must reinstall once when moving to the Play build.
 
 ## Confirmed from actual v1.3.1 Java source
@@ -23,7 +24,7 @@
 
 ## Confirmed historical validation
 - Successful GitHub Actions Java PageSelection unit tests and Gradle assembleRelease/bundleRelease, resulting signed APK/AAB published.
-- Official release .apk, .aab, source ZIP and checksum file are live on GitHub, and their digests are identical in the dedicated repository and the legacy mirror.
+- Official release .apk, .aab, source ZIP and checksum file are live on GitHub. Their digests were identical in the dedicated repository and the legacy mirror before the mirror copies were deleted on 2026-12-16.
 - This handoff source was downloaded directly from release and SHA256 checked in GitHub Actions. See the historical materialization run.
 
 ## Not confirmed, do not embellish
