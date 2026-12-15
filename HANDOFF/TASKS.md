@@ -23,7 +23,15 @@
 - [x] Confirmed the first nonpublishing CI run in the dedicated repository: run `49571017937` completed/success on `main` at `5a608ebde0` (2026-12-15T15:07:08Z). The build environment is live; the "CI result pending" item is closed.
 - [x] Confirmed with the migration session that `v1.3.0`/`v1.3.1` left in `assets-human-only` are intentional Naver-blog link preservation, not migration omission. Delete them only after the blog links point at this repository.
 - [x] Stored the Naver blog post in `blog/`: the original is preserved verbatim in `naver-post-v1.3.1-original.md`, and `naver-post-v1.3.1.md` carries the same text with only the three links repointed to this repository. All four links return HTTP 200 (verified 2026-12-16).
-- [ ] Waiting on the user: paste the updated post into the blog. After that, the `v1.3.0`/`v1.3.1` releases and tags in `assets-human-only` can be deleted to reach zero residue.
+- [x] The user pasted the updated post into the Naver blog (confirmed 2026-12-16). The link-preservation condition is satisfied.
+
+## Migration closure — 2026-12-16
+- [x] Re-verified all 8 release assets (4 in `v1.3.1`, 4 in `v1.3.0`) by sha256 digest and byte size between `assets-human-only` and this repository. 8/8 identical, so deletion could not lose a byte.
+- [x] Deleted release `v1.3.1` (id 436087857) and release `v1.3.0` (id 435513786) from `sangkukzoa-ctrl/assets-human-only`.
+- [x] Deleted tag `v1.3.1` and tag `v1.3.0` from the same repository.
+- [x] Verified the removal: both release endpoints return 404, `git/matching-refs/tags/v1.3` returns `[]`, none of the 89 remaining refs mentions this app, no branch remains, and `main` carries no app file.
+- [x] Verified the destination survived the deletion: the release page, the v1.3.1 APK and the v1.3.0 APK in this repository all return HTTP 200.
+- [x] Migration is closed. Zero JustPDFtoImage residue remains in `assets-human-only`; the 28 releases and 23 tags still there belong to ChatLens, RGB Blocks, Image Order and SymPad and are outside this session's scope.
 
 ## Known stale artifacts (intentional, do not treat as current)
 - `HANDOFF/JustPDFtoImage_ChatLLM_Handoff_20261126.zip` is the 2026-11-26 snapshot of these documents. The live files in `HANDOFF/` are authoritative.
