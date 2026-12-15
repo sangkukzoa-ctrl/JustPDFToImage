@@ -9,7 +9,7 @@ HANDOFF/00_START_HERE.md -> STATE.json -> TASKS.md -> 01~05 문서를 먼저 읽
 GitHub 정식 공개 v1.3.1: https://github.com/sangkukzoa-ctrl/JustPDFToImage/releases/tag/v1.3.1
 전체 소스 ZIP: https://github.com/sangkukzoa-ctrl/JustPDFToImage/releases/download/v1.3.1/JustPDFtoImage-v1.3.1-Source.zip
 
-이 앱은 원래 공용 저장소 sangkukzoa-ctrl/assets에 있었고 2026-12-15에 전용 저장소로 분리되었다. 옛 저장소는 sangkukzoa-ctrl/assets-human-only로 개명되었으며 v1.3.1·v1.3.0 릴리스만 블로그 링크 보존용으로 남아 있다. 그곳에서 개발하지 마라.
+이 앱은 원래 공용 저장소 sangkukzoa-ctrl/assets에 있었고 2026-12-15에 전용 저장소로 분리되었다. 옛 저장소는 sangkukzoa-ctrl/assets-human-only로 개명되었고, 2026-12-16에 그곳의 v1.3.1·v1.3.0 릴리스와 태그도 삭제되어 이 앱의 흔적은 남아 있지 않다. 그곳에서 개발하지 마라.
 
 너는 ABACUS.AI 일반 CHAT LLM의 DeepSeek Flash 4.1에서 작업한다. **에이전트를 사용하지 마라.** GitHub 연동에서 실제로 허용되는 읽기/쓰기/Actions 기능만 사용하고, 실행하지 않은 작업은 실행했다고 보고하지 마라.
 
