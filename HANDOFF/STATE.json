@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "as_of": "2026-11-26",
+  "as_of": "2026-12-15",
   "timezone": "Asia/Seoul",
   "project": "Just PDF to Image",
   "publisher": "2bornot",
@@ -15,21 +15,23 @@
     "version_code": 5,
     "released": "2026-11-06",
     "published": true,
-    "repository": "sangkukzoa-ctrl/assets",
+    "repository": "sangkukzoa-ctrl/JustPDFToImage",
     "tag": "v1.3.1",
-    "url": "https://github.com/sangkukzoa-ctrl/assets/releases/tag/v1.3.1",
-    "source_zip": "https://github.com/sangkukzoa-ctrl/assets/releases/download/v1.3.1/JustPDFtoImage-v1.3.1-Source.zip",
-    "apk": "https://github.com/sangkukzoa-ctrl/assets/releases/download/v1.3.1/JustPDFtoImage-v1.3.1.apk",
-    "aab": "https://github.com/sangkukzoa-ctrl/assets/releases/download/v1.3.1/JustPDFtoImage-v1.3.1.aab",
-    "checksums": "https://github.com/sangkukzoa-ctrl/assets/releases/download/v1.3.1/SHA256SUMS.txt",
+    "url": "https://github.com/sangkukzoa-ctrl/JustPDFToImage/releases/tag/v1.3.1",
+    "source_zip": "https://github.com/sangkukzoa-ctrl/JustPDFToImage/releases/download/v1.3.1/JustPDFtoImage-v1.3.1-Source.zip",
+    "apk": "https://github.com/sangkukzoa-ctrl/JustPDFToImage/releases/download/v1.3.1/JustPDFtoImage-v1.3.1.apk",
+    "aab": "https://github.com/sangkukzoa-ctrl/JustPDFToImage/releases/download/v1.3.1/JustPDFtoImage-v1.3.1.aab",
+    "checksums": "https://github.com/sangkukzoa-ctrl/JustPDFToImage/releases/download/v1.3.1/SHA256SUMS.txt",
     "signed": true,
     "original_production_certificate_reused_from": "v1.3.0",
     "source_tag_commit": "8394fbb356a810243d3f4dc8d5259be4580648f8",
-    "verified_build_run": "https://github.com/sangkukzoa-ctrl/assets/actions/runs/42159936750"
+    "verified_build_run": "https://github.com/sangkukzoa-ctrl/assets/actions/runs/42159936750",
+    "verified_build_run_note": "historical run in the legacy repository (now assets-human-only); runs do not migrate",
+    "legacy_mirror": "https://github.com/sangkukzoa-ctrl/assets-human-only/releases/tag/v1.3.1"
   },
   "project_source": {
-    "git_repository": "sangkukzoa-ctrl/assets",
-    "git_branch": "pdfimage-handoff/2026-11-26",
+    "git_repository": "sangkukzoa-ctrl/JustPDFToImage",
+    "git_branch": "main",
     "source_root": "project/",
     "handoff_root": "HANDOFF/",
     "source_provenance": "Official published v1.3.1-Source.zip SHA256 verified and unpacked by GitHub Actions",
@@ -46,7 +48,8 @@
       "en"
     ],
     "pdfbox_android": "2.0.27.0",
-    "materialization_run": "https://github.com/sangkukzoa-ctrl/assets/actions/runs/45760764079"
+    "materialization_run": "https://github.com/sangkukzoa-ctrl/assets/actions/runs/45760764079",
+    "materialization_run_note": "historical run in the legacy repository (now assets-human-only)"
   },
   "build": {
     "prior_public_release_ci": "success",
@@ -66,7 +69,9 @@
       "assembleDebug",
       "assembleRelease",
       "bundleRelease"
-    ]
+    ],
+    "handoff_ci_trigger": "push to main touching project/** or this workflow, plus workflow_dispatch",
+    "handoff_ci_run_note": "historical run in the legacy repository (now assets-human-only); no run has been executed in the dedicated repository yet"
   },
   "security": {
     "private_signing_material": "Not in repository or handoff files; user retains private backup",
@@ -77,10 +82,11 @@
     "telemetry": false
   },
   "distribution": {
-    "primary": "GitHub Releases",
+    "primary": "Google Play (decision 2026-12-15)",
+    "github_releases": "frozen at v1.3.1; no further GitHub releases planned",
+    "legacy_links": "v1.3.1 and v1.3.0 remain in sangkukzoa-ctrl/assets-human-only for existing Naver blog links",
     "korean_promotion": "Naver Blog",
-    "google_play": "not currently pursued",
-    "samsung_galaxy_store": "not currently pursued after eligibility problem"
+    "samsung_galaxy_store": "not pursued after an eligibility problem in the user's account"
   },
   "next_task": null,
   "outstanding_user_approved_work": [],
@@ -96,5 +102,30 @@
     "HANDOFF/05_VERIFICATION_AND_HISTORY.md",
     "HANDOFF/TASKS.md",
     "HANDOFF/INITIAL_PROMPT_KO.md"
-  ]
+  ],
+  "repository_migration": {
+    "date": "2026-12-15",
+    "from": "sangkukzoa-ctrl/assets",
+    "to": "sangkukzoa-ctrl/JustPDFToImage",
+    "reason": "one dedicated repository per program; the shared repository was not a development space",
+    "legacy_repository": "sangkukzoa-ctrl/assets-human-only (renamed from sangkukzoa-ctrl/assets; old URLs redirect)",
+    "branches_migrated": "main only; the former handoff branch pdfimage-handoff/2026-11-26 no longer exists",
+    "releases_migrated": [
+      "v1.3.1",
+      "v1.3.0"
+    ],
+    "release_asset_digest_match": "8/8 sha256 identical between the dedicated repository and the legacy mirror",
+    "legacy_mirror_retained": "v1.3.1 and v1.3.0 remain in assets-human-only so existing Naver blog links keep resolving",
+    "actions_runs": "GitHub Actions runs do not migrate; historical run links keep the sangkukzoa-ctrl/assets host and resolve through the rename"
+  },
+  "signing": {
+    "published_apk_v131": "signed with the original v1.3.0 production identity; v1.3.0 users can update in place",
+    "play_app_signing": "Google holds and re-signs the app signing key; the upload key is only an authentication credential",
+    "play_upload_key": "new key created for Play; exactly one per app, never one per version",
+    "key_storage": "private signing vault repository only; never in this repository, a release asset, a workflow log, or a chat message",
+    "key_material_in_this_repository": false,
+    "aab_signing_approach": "replace the signature block of the already-published v1.3.1 AAB instead of rebuilding from source",
+    "old_v130_key_search": "closed 2026-12-15; not being recovered",
+    "user_transition_note": "users who installed the GitHub v1.3.1 APK must uninstall and reinstall once when moving to the Play build"
+  }
 }
