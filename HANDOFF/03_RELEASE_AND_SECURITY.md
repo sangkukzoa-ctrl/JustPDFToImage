@@ -34,7 +34,7 @@ The old one-shot workflows `.github/workflows/pdfimage-release.yml` (v1.3.0) and
 
 ## Distribution
 - **Google Play is the primary channel** (decision 2026-12-15). GitHub Releases are **frozen at v1.3.1**; no further GitHub releases are planned.
-- The `v1.3.1` and `v1.3.0` releases also remain in `sangkukzoa-ctrl/assets-human-only` so existing Naver blog links keep resolving.
+- The `v1.3.1` and `v1.3.0` releases that used to sit in `sangkukzoa-ctrl/assets-human-only` were deleted on 2026-12-16, after the Naver blog links were repointed here. Old `assets-human-only` release URLs now return 404 by design; that is not a regression.
 - Korean promotion: Naver Blog.
 - Samsung Galaxy Store: eligibility restrictions in the user's account; the user declined further pursuit. Do not resurrect store registration tasks without a NEW explicit request.
 - APK is for side-loading/website download. AAB is for store submission and cannot directly be installed as an ordinary APK.
