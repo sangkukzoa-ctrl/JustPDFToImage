@@ -36,7 +36,7 @@
 - STATE: HANDOFF/STATE.json
 - WORK BOARD: HANDOFF/TASKS.md
 - TAGGED APP RELEASE: v1.3.1 (source/package linked in START_HERE)
-- DEDICATED REPO: nothing unrelated lives here, so there is no shared-main hazard. The old `sangkukzoa-ctrl/assets` repository is now `sangkukzoa-ctrl/assets-human-only` and is a legacy mirror only — do not develop there.
+- DEDICATED REPO: nothing unrelated lives here, so there is no shared-main hazard. The old `sangkukzoa-ctrl/assets` repository is now `sangkukzoa-ctrl/assets-human-only`; since 2026-12-16 it holds no part of this app — do not develop there.
 - The root handoff CI is intentionally nonpublishing.
 
 ## State model and reporting discipline
