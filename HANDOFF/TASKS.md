@@ -1,4 +1,4 @@
-# TASKS — 2026-11-26
+# TASKS — 2026-11-26, updated 2026-12-15
 
 ## Approved active tasks
 **NONE.** The user explicitly requested **handoff only**. No new implementation, bug fix, CI run, app store registration, new tag, or release has been assigned.
@@ -11,6 +11,20 @@
 - [x] Added nonpublishing handoff CI workflow for future approved development.
 - [x] Wrote handoff documents and ready-to-paste starter prompt for ordinary ChatLLM/DeepSeek Flash 4.1.
 - [ ] Optional step pending no user action: successor model verifies actual GitHub connector permissions inside their own Chat LLM conversation (cannot be preverified here).
+
+## Repository migration — 2026-12-15
+- [x] Moved the app out of the shared `sangkukzoa-ctrl/assets` repository into the dedicated `sangkukzoa-ctrl/JustPDFToImage`.
+- [x] Copied the `v1.3.1` and `v1.3.0` releases; all 8 asset SHA-256 digests match the originals.
+- [x] Kept both releases in `assets-human-only` so existing Naver blog links keep resolving.
+- [x] Flattened the source to `project/` on `main`; the `pdfimage-handoff/2026-11-26` branch no longer exists.
+- [x] Rewrote every handoff document that still pointed at `sangkukzoa-ctrl/assets`.
+- [x] Repointed `.github/workflows/pdfimage-handoff-ci.yml` from the deleted handoff branch to `main` so the nonpublishing CI can actually run.
+- [x] Recorded the Play-first distribution decision and the new per-app upload key policy in `03_RELEASE_AND_SECURITY.md` and `STATE.json`.
+
+## Known stale artifacts (intentional, do not treat as current)
+- `HANDOFF/JustPDFtoImage_ChatLLM_Handoff_20261126.zip` is the 2026-11-26 snapshot of these documents. The live files in `HANDOFF/` are authoritative.
+- `.github/workflows/pdfimage-release.yml` and `pdfimage-release-v131.yml` are historical records pinned to deleted branches. They refuse to overwrite an existing release.
+- `.github/workflows/pdfimage-handoff-export.yml` and `pdfimage-handoff-materialize.yml` are one-shot historical tools pinned to the deleted handoff branch.
 
 ## Session startup acceptance
 The next model should confirm repo/branch and project source are readable, compare current version to v1.3.1, and report **ready with no work pending**. It should not silently initiate any tasks.
