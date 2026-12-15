@@ -12,31 +12,31 @@
 ## Startup in a fresh conversation — no questions unless absolutely required
 1. Read HANDOFF/00_START_HERE.md and HANDOFF/STATE.json.
 2. Read HANDOFF/TASKS.md and other handoff docs.
-3. Fetch GitHub branch pdfimage-handoff/2026-11-26, inspect real project/app/build.gradle, manifest and Java source.
+3. Inspect the real `project/app/build.gradle`, manifest and Java source on `main`.
 4. Verify the canonical v1.3.1 public release and its assets before assuming latest.
 5. Check what code-edit/write, GitHub Actions and artifact retrieval tools are **actually available in the present normal Chat LLM environment**. Chat LLM may have GitHub connector in certain configurations but read-only access must not be confused with write/run permission. Do not use Abacus AI Agent as a workaround.
 6. Initial response should state successful/failed source loading, release identity, known current state, and explicitly **no pending development task**. Do not modify product or create a new release now.
 
 ## When the user assigns a new task later
 1. Identify exact scope, acceptance criteria and files; carry forward all unchanged constraints.
-2. Start from verified source under project/, preferably a new isolated branch. Avoid unrelated assets/ branches.
+2. Start from verified source under project/, on a new isolated branch off `main`.
 3. Read code before proposing edits. Use smallest well-justified changes, preserve native UX and offline-only scope.
 4. Add tests proportional to risk; validate actual Gradle build via CI when available, not Java-only test.
 5. If issue cannot be reproduced, separate facts from hypotheses, but continue with concrete code/testable fix rather than endless theory.
 6. Document existing baseline, changed files, tests and output. Capture actual CI run number, conclusion, commit SHA, app version, artifact links.
-7. On explicit release request only, securely manage original production signing identity, verify signature and download links, update bilingual changelog.
+7. On explicit release request only, sign with the upload key from the private vault, verify the certificate and the Play Console upload, update the bilingual changelog.
 8. Update HANDOFF/STATE.json and HANDOFF/TASKS.md and notes **after** action confirmation. Never falsely mark "done" or "released".
 9. If Chat LLM tool cannot write or run CI: produce complete revised files and human-readable short instructions; ask user only for essential access/interaction, not a full explanation of project.
 
 ## Source-of-truth conventions
-- REPO: https://github.com/sangkukzoa-ctrl/assets
-- HANDOFF BRANCH: pdfimage-handoff/2026-11-26
+- REPO: https://github.com/sangkukzoa-ctrl/JustPDFToImage
+- BRANCH: main (the only branch)
 - SOURCE ROOT: project/
 - DOCUMENTS: HANDOFF/
 - STATE: HANDOFF/STATE.json
 - WORK BOARD: HANDOFF/TASKS.md
 - TAGGED APP RELEASE: v1.3.1 (source/package linked in START_HERE)
-- MIXED REPO WARNING: do not change unrelated project files, branches, assets/main or previously published tags.
+- DEDICATED REPO: nothing unrelated lives here, so there is no shared-main hazard. The old `sangkukzoa-ctrl/assets` repository is now `sangkukzoa-ctrl/assets-human-only` and is a legacy mirror only — do not develop there.
 - The root handoff CI is intentionally nonpublishing.
 
 ## State model and reporting discipline
