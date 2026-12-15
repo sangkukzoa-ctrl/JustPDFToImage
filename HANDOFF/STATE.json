@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "as_of": "2026-12-15",
+  "as_of": "2026-12-16",
   "timezone": "Asia/Seoul",
   "project": "Just PDF to Image",
   "publisher": "2bornot",
@@ -59,7 +59,7 @@
     "installed_signing_key_in_repo": false,
     "build_environment": "GitHub Actions ubuntu-latest",
     "handoff_ci_latest_result": "success",
-    "handoff_ci_run": "https://github.com/sangkukzoa-ctrl/assets/actions/runs/45760970207",
+    "handoff_ci_run": "https://github.com/sangkukzoa-ctrl/JustPDFToImage/actions/runs/49571017937",
     "handoff_ci_artifacts": [
       "JPTI-Handoff-CI-Debug-APK",
       "JPTI-Handoff-CI-Unsigned"
@@ -71,7 +71,9 @@
       "bundleRelease"
     ],
     "handoff_ci_trigger": "push to main touching project/** or this workflow, plus workflow_dispatch",
-    "handoff_ci_run_note": "historical run in the legacy repository (now assets-human-only); no run has been executed in the dedicated repository yet"
+    "handoff_ci_run_note": "first nonpublishing CI run in the dedicated repository; completed/success on main at 5a608ebde0, 2026-12-15T15:07:08Z. The build environment is live.",
+    "handoff_ci_previous_run_legacy": "https://github.com/sangkukzoa-ctrl/assets/actions/runs/45760970207",
+    "handoff_ci_verified_at": "2026-12-16"
   },
   "security": {
     "private_signing_material": "Not in repository or handoff files; user retains private backup",
