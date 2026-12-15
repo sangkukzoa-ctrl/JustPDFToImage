@@ -129,5 +129,14 @@
     "aab_signing_approach": "replace the signature block of the already-published v1.3.1 AAB instead of rebuilding from source",
     "old_v130_key_search": "closed 2026-12-15; not being recovered",
     "user_transition_note": "users who installed the GitHub v1.3.1 APK must uninstall and reinstall once when moving to the Play build"
+  },
+  "blog": {
+    "folder": "blog/",
+    "purpose": "published Naver blog posts are versioned in the repository, not only on the blog",
+    "current_post": "blog/naver-post-v1.3.1.md",
+    "original_post": "blog/naver-post-v1.3.1-original.md",
+    "link_policy": "every link points at sangkukzoa-ctrl/JustPDFtoImage; the old sangkukzoa-ctrl/assets paths are not used",
+    "links_verified": "2026-12-16: release page, v1.3.1 APK, v1.3.0 APK and the issues page all return HTTP 200",
+    "pending_user_action": "paste the updated post into the blog, then the v1.3.0/v1.3.1 releases can be deleted from assets-human-only"
   }
 }
