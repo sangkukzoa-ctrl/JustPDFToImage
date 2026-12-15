@@ -24,7 +24,7 @@ Handoff prepared 2026-11-26 (Asia/Seoul), repository migration recorded 2026-12-
 ### Repository migration — 2026-12-15
 The app used to live inside the shared `sangkukzoa-ctrl/assets` repository. It now has its own repository, `sangkukzoa-ctrl/JustPDFToImage`, with `main` as the only branch and the readable source at `project/`.
 - The old repository was renamed to `sangkukzoa-ctrl/assets-human-only`. Old `sangkukzoa-ctrl/assets` URLs still redirect there.
-- The `v1.3.1` and `v1.3.0` releases were copied here byte-for-byte (all 8 asset digests match) and also remain in `assets-human-only` so existing blog and installer links keep working.
+- The `v1.3.1` and `v1.3.0` releases were copied here byte-for-byte (all 8 asset digests match). The copies in `assets-human-only` were deleted on 2026-12-16 once the blog links pointed here, so this repository is the only source.
 - The former handoff branch `pdfimage-handoff/2026-11-26` no longer exists. Its content is now `main`.
 - Historical GitHub Actions run links below still point at `sangkukzoa-ctrl/assets/actions/runs/...`. Runs do not migrate between repositories, so those URLs stay on the old repository name and resolve through the rename. They are evidence of past builds, not a place to run anything.
 - Historical v1.3.1 release run (legacy repository): https://github.com/sangkukzoa-ctrl/assets/actions/runs/42159936750
