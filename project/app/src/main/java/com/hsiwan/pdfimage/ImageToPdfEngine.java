@@ -11,6 +11,7 @@ import android.graphics.RectF;
 import android.graphics.pdf.PdfDocument;
 import android.media.ExifInterface;
 import android.net.Uri;
+import android.provider.DocumentsContract;
 
 import java.io.BufferedOutputStream;
 import java.io.File;
@@ -74,7 +75,9 @@ final class ImageToPdfEngine {
         String describe() {
             StringBuilder sb = new StringBuilder(cancelled
                     ? L10n.t("PDF 생성 취소됨", "PDF creation cancelled")
-                    : L10n.t("PDF 생성 완료", "PDF created"));
+                    : pagesWritten > 0
+                            ? L10n.t("PDF 생성 완료", "PDF created")
+                            : L10n.t("PDF를 만들지 못했습니다", "Could not create the PDF"));
             if (pagesWritten > 0) {
                 sb.append(L10n.t("\n페이지 ", "\nPages ")).append(pagesWritten).append(L10n.t("장", ""));
                 if (bytesWritten > 0) {
@@ -101,6 +104,20 @@ final class ImageToPdfEngine {
 
     static Result convert(ContentResolver resolver, File cacheDir, List<InputImage> inputs,
                           Uri destination, Options options, AtomicBoolean cancel, Progress progress) {
+        // Nothing may escape: an exception on the worker thread would leave the UI stuck on
+        // "starting" with no message, which is indistinguishable from the button doing nothing.
+        try {
+            return convertInner(resolver, cacheDir, inputs, destination, options, cancel, progress);
+        } catch (Throwable unexpected) {
+            Result result = new Result();
+            result.errors.add(L10n.t("예상하지 못한 오류: ", "Unexpected error: ") + readable(unexpected));
+            return result;
+        }
+    }
+
+    private static Result convertInner(ContentResolver resolver, File cacheDir, List<InputImage> inputs,
+                                       Uri destination, Options options, AtomicBoolean cancel,
+                                       Progress progress) {
         Result result = new Result();
         if (inputs.isEmpty()) {
             result.errors.add(L10n.t("선택한 이미지가 없습니다.", "No images selected."));
@@ -184,12 +201,15 @@ final class ImageToPdfEngine {
             } else if (!result.cancelled) {
                 result.errors.add(L10n.t("PDF로 만들 수 있는 이미지가 없습니다.",
                         "No image could be turned into a PDF page."));
+                discardDestination(resolver, destination);
             }
         } catch (OutOfMemoryError oom) {
             result.errors.add(L10n.t("메모리 부족으로 PDF를 저장하지 못했습니다.",
                     "Out of memory; the PDF was not saved."));
+            discardDestination(resolver, destination);
         } catch (Exception e) {
             result.errors.add(L10n.t("PDF를 저장하지 못했습니다: ", "Could not save the PDF: ") + readable(e));
+            discardDestination(resolver, destination);
         } finally {
             try { document.close(); } catch (Exception ignored) { }
             if (temp != null) {
@@ -363,13 +383,36 @@ final class ImageToPdfEngine {
 
     private static void copyToDestination(ContentResolver resolver, File source, Uri destination)
             throws IOException {
-        try (InputStream in = new FileInputStream(source);
-             OutputStream out = resolver.openOutputStream(destination, "w")) {
-            if (out == null) throw new IOException(L10n.t("PDF를 저장할 수 없습니다.", "Could not write the PDF."));
-            byte[] buffer = new byte[65536];
-            int read;
-            while ((read = in.read(buffer)) != -1) out.write(buffer, 0, read);
-            out.flush();
+        // Providers differ in which write modes they accept, so try the strict ones first and
+        // keep the last failure to report if none of them work.
+        IOException last = null;
+        for (String mode : new String[]{"w", "wt", "rw"}) {
+            try (InputStream in = new FileInputStream(source);
+                 OutputStream out = resolver.openOutputStream(destination, mode)) {
+                if (out == null) throw new IOException(L10n.t("PDF를 저장할 수 없습니다.", "Could not write the PDF."));
+                byte[] buffer = new byte[65536];
+                int read;
+                while ((read = in.read(buffer)) != -1) out.write(buffer, 0, read);
+                out.flush();
+                return;
+            } catch (IOException e) {
+                last = e;
+            }
+        }
+        throw last != null ? last
+                : new IOException(L10n.t("PDF를 저장할 수 없습니다.", "Could not write the PDF."));
+    }
+
+    /**
+     * Removes the empty document the system picker created, so a failed run never leaves a
+     * zero-byte PDF behind that looks like a finished file but cannot be opened.
+     */
+    private static void discardDestination(ContentResolver resolver, Uri destination) {
+        if (destination == null) return;
+        try {
+            DocumentsContract.deleteDocument(resolver, destination);
+        } catch (Exception ignored) {
+            // Not a document URI, or the provider refused: nothing else we can do here.
         }
     }
 
