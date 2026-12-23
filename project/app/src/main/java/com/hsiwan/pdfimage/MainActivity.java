@@ -144,6 +144,7 @@ public final class MainActivity extends Activity {
     private ProgressBar imageProgressBar;
     private TextView imageProgressText;
     private TextView imageResultText;
+    private Button imageOpenButton;
 
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
@@ -498,6 +499,10 @@ public final class MainActivity extends Activity {
         imageResultText = label("", 13, DARK, false);
         imageResultText.setLineSpacing(dp(3), 1.0f);
         runCard.addView(imageResultText);
+        imageOpenButton = action(L10n.t("PDF 열기", "Open PDF"), false);
+        imageOpenButton.setVisibility(View.GONE);
+        runCard.addView(imageOpenButton, space(-1, dp(44), 0, 10));
+        imageOpenButton.setOnClickListener(v -> openOutputPdf());
         imageConvertButton.setOnClickListener(v -> startImageConversion());
         imageCancelButton.setOnClickListener(v -> {
             cancelFlag.set(true);
@@ -753,6 +758,19 @@ public final class MainActivity extends Activity {
             downLp.leftMargin = dp(6);
             line.addView(down, downLp);
 
+            Button remove = action("✕", false);
+            remove.setTextSize(15);
+            remove.setEnabled(!converting);
+            remove.setOnClickListener(v -> {
+                if (index < images.size()) {
+                    images.remove(index);
+                    refreshImageList();
+                }
+            });
+            LinearLayout.LayoutParams removeLp = new LinearLayout.LayoutParams(dp(40), dp(40));
+            removeLp.leftMargin = dp(6);
+            line.addView(remove, removeLp);
+
             imageListBox.addView(line, new LinearLayout.LayoutParams(-1, -2));
         }
         if (pdfNameEdit != null) {
@@ -766,6 +784,18 @@ public final class MainActivity extends Activity {
             lastAutoName = auto;
         }
         refreshEnabled();
+    }
+
+    private void openOutputPdf() {
+        if (outputPdf == null) return;
+        try {
+            Intent view = new Intent(Intent.ACTION_VIEW);
+            view.setDataAndType(outputPdf, "application/pdf");
+            view.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
+            startActivity(view);
+        } catch (Exception e) {
+            toast(L10n.t("PDF를 열 수 있는 앱을 찾지 못했습니다.", "No app on this phone can open the PDF."));
+        }
     }
 
     private void moveImage(int index, int delta) {
@@ -884,7 +914,16 @@ public final class MainActivity extends Activity {
     }
 
     private void startImageConversion() {
-        if (converting || outputPdf == null || images.isEmpty()) return;
+        if (converting) return;
+        if (images.isEmpty()) {
+            toast(L10n.t("이미지를 먼저 추가하세요.", "Add images first."));
+            return;
+        }
+        if (outputPdf == null) {
+            toast(L10n.t("저장 위치를 먼저 선택하세요. (02 저장 파일)",
+                    "Choose a save location first (02 Output file)."));
+            return;
+        }
         int[] dpis = {150, 200, 300};
         int[] margins = {0, 14, 28};
         ImageToPdfEngine.Options options = new ImageToPdfEngine.Options(
@@ -924,9 +963,23 @@ public final class MainActivity extends Activity {
                         : L10n.t("작업 완료", "Finished"));
                 imageCancelButton.setEnabled(true);
                 refreshEnabled();
-                if (result.pagesWritten > 0 && result.pagesFailed == 0 && !result.cancelled) {
+                boolean made = !result.cancelled && result.pagesWritten > 0;
+                if (imageOpenButton != null) {
+                    imageOpenButton.setVisibility(made ? View.VISIBLE : View.GONE);
+                }
+                if (result.cancelled) {
+                    toast(L10n.t("변환을 취소했습니다.", "Conversion cancelled."));
+                } else if (made && result.pagesFailed == 0) {
                     toast(L10n.t("PDF 저장 완료 · ", "PDF saved · ")
                             + ImageToPdfEngine.humanBytes(result.bytesWritten));
+                } else if (made) {
+                    toast(L10n.t("PDF 저장 완료 · ", "PDF saved · ")
+                            + ImageToPdfEngine.humanBytes(result.bytesWritten)
+                            + L10n.t(" · ", " · ") + result.pagesFailed
+                            + L10n.t("장 건너뜀", " skipped"));
+                } else {
+                    toast(L10n.t("PDF를 만들지 못했습니다. 오류 내역을 확인하세요.",
+                            "Could not create the PDF. Check the error list."));
                 }
             });
         });
@@ -975,9 +1028,9 @@ public final class MainActivity extends Activity {
         imageMarginSpinner.setEnabled(!converting);
         imageDpiSpinner.setEnabled(!converting);
         pdfNameEdit.setEnabled(!converting);
-        boolean ready = !converting && !images.isEmpty() && outputPdf != null;
-        imageConvertButton.setEnabled(ready);
-        imageConvertButton.setAlpha(ready ? 1f : 0.45f);
+        // Left enabled on purpose: a disabled button cannot tell the user what is missing.
+        imageConvertButton.setEnabled(!converting);
+        imageConvertButton.setAlpha(converting ? 0.45f : 1f);
         imageCancelButton.setVisibility(converting ? View.VISIBLE : View.GONE);
     }
 
