@@ -165,7 +165,11 @@ public class PdfLayoutTest {
         eqStr("a version keeps its dot", "v1.2.pdf", PdfLayout.pdfFileName("v1.2", "x"));
         eqStr("korean text survives", "인보이스_2026-12.pdf", PdfLayout.pdfFileName("인보이스_2026-12", "x"));
         eqStr("leading dots are dropped", "hidden.pdf", PdfLayout.pdfFileName("..hidden", "x"));
-        eqStr("empty fallback still yields .pdf", "문서.pdf", PdfLayout.pdfFileName("", ""));
+        // The last-resort word is localised ("문서" / "Document"), so only its shape is asserted.
+        String emptyFallback = PdfLayout.pdfFileName("", "");
+        isTrue("empty fallback still yields .pdf", emptyFallback.endsWith(".pdf"));
+        isTrue("empty fallback is not a bare extension", emptyFallback.length() > 4);
+        eqStr("empty fallback matches its stem", PdfLayout.pdfStem("", "") + ".pdf", emptyFallback);
 
         // --- stem and extension are separate ----------------------------------
         eqStr("stem drops the extension", "report", PdfLayout.pdfStem("report.pdf", "x"));
