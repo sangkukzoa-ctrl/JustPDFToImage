@@ -8,7 +8,7 @@
   "product_slogan_en": "PDF to images. Images to PDF. Nothing else.",
   "user_requested_action": "Add image-to-PDF so the app converts both ways; rename to Just PDF & Image",
   "current_phase": "v1_4_0_source_complete_pending_device_test",
-  "task_status": "v1_4_0_device_test_checklist_ready_pending_execution",
+  "task_status": "v1_4_0_device_test_checklist_revised_pending_execution",
   "authorized_next_action": "run_the_on_device_checklist_then_build_and_sign_v1_4_0_once_the_play_fee_is_secured",
   "release": {
     "version": "1.3.1",
@@ -78,26 +78,27 @@
     "prior_public_release_ci": "success",
     "handoff_ci_workflow": ".github/workflows/pdfimage-handoff-ci.yml",
     "handoff_ci_intent": "Unit tests, debug APK and unsigned release outputs ONLY; no publishing/signing",
-    "runtime_device_test_matrix": "HANDOFF/DEVICE_TEST_v1.4.0.md — 44 checks in 12 groups (T1-T12) plus T13, which needs the release signature; not yet executed",
+    "runtime_device_test_matrix": "HANDOFF/DEVICE_TEST_v1.4.0.md — 53 checks in 14 groups; T1-T13 (52 checks) run on the debug APK, T14 (in-place update over v1.3.1) needs the release signature; not yet executed",
     "installed_signing_key_in_repo": false,
     "build_environment": "GitHub Actions ubuntu-latest",
     "handoff_ci_latest_result": "success",
-    "handoff_ci_run": "https://github.com/sangkukzoa-ctrl/JustPDFtoImage/actions/runs/51412893563",
+    "handoff_ci_run": "https://github.com/sangkukzoa-ctrl/JustPDFToImage/actions/runs/51435485070",
     "handoff_ci_artifacts": [
       "JPTI-Handoff-CI-Debug-APK",
       "JPTI-Handoff-CI-Unsigned"
     ],
     "handoff_ci_validations": [
       "PageSelection Java tests",
+      "PdfLayout Java tests (geometry, DPI budget, EXIF orientation, file naming)",
       "assembleDebug",
       "assembleRelease",
       "bundleRelease"
     ],
     "handoff_ci_trigger": "push to main touching project/** or this workflow, plus workflow_dispatch",
-    "handoff_ci_run_note": "v1.4.0 source compiled on main at 1a48a8bba9 on 2026-12-23T18:58Z: PageSelection tests, assembleDebug, assembleRelease and bundleRelease all succeeded. Debug APK 9,095,769 bytes, 18,122 bytes larger than the v1.3.1-source debug APK, which is the new code only.",
+    "handoff_ci_run_note": "Run 51435485070 completed/success on main at 4566c73219 on 2026-12-23T20:52Z. All ten steps passed, none skipped, so the Gradle compile that previously failed on 'PdfLayout is not public' is now proven green. Debug APK 9,147,739 bytes.",
     "handoff_ci_previous_run_legacy": "https://github.com/sangkukzoa-ctrl/assets/actions/runs/45760970207",
-    "handoff_ci_verified_at": "2026-12-16",
-    "v1_4_0_debug_apk_bytes": 9095769,
+    "handoff_ci_verified_at": "2026-12-24",
+    "v1_4_0_debug_apk_bytes": 9147739,
     "v1_3_1_debug_apk_bytes": 9077647
   },
   "security": {
@@ -233,8 +234,9 @@
   "known_issues": [
     "the literal \\n in the English subtitle is fixed in 1.4.0",
     "the hardcoded footer version string is now 1.4.0 and must be bumped with app/build.gradle",
-    "project/tests/PageSelectionTest.java sits outside the Gradle test source set, so gradle test does not run it",
-    "image-to-PDF has no on-device result yet; the checklist exists but has not been executed"
+    "project/tests/*.java sit outside the Gradle test source set, so gradle test does not run them; the handoff CI compiles and runs them with plain javac instead",
+    "image-to-PDF has no on-device result yet; the revised checklist exists but has not been executed",
+    "DocumentStorage.cleanBaseName is now dead code: ImageToPdfEngine delegates to PdfLayout.cleanImageBaseName. Harmless, but it should be removed in a later cleanup"
   ],
   "v1_4_0": {
     "date": "2026-12-24",
@@ -247,10 +249,13 @@
       "no INTERNET permission"
     ],
     "new_files": [
-      "project/app/src/main/java/com/hsiwan/pdfimage/ImageToPdfEngine.java"
+      "project/app/src/main/java/com/hsiwan/pdfimage/ImageToPdfEngine.java",
+      "project/tests/PdfLayoutTest.java"
     ],
     "modified_files": [
       "project/app/src/main/java/com/hsiwan/pdfimage/MainActivity.java",
+      "project/app/src/main/java/com/hsiwan/pdfimage/PdfLayout.java",
+      "project/app/src/main/java/com/hsiwan/pdfimage/DocumentStorage.java",
       "project/app/build.gradle",
       "project/app/src/main/res/values/strings.xml",
       "project/app/src/main/res/values-ko/strings.xml",
@@ -259,33 +264,39 @@
       "project/README.md",
       "README.md",
       "HANDOFF/STATE.json",
-      "HANDOFF/TASKS.md"
+      "HANDOFF/TASKS.md",
+      "HANDOFF/DEVICE_TEST_v1.4.0.md"
     ],
-    "verification": "compiled by the nonpublishing CI, run 51412893563, success on 2026-12-23T18:58Z. No Android SDK or JDK was available in the working environment, so the CI was the first real compile check.",
-    "apk_size_delta": "debug APK grew 18,122 bytes versus the v1.3.1 source build; no dependency was added"
+    "verification": "compiled by the nonpublishing CI. Run 51412893563 was the first green compile (2026-12-23T18:58Z). After the output-folder refactor three more runs were needed: 51433707416 failed on a wrong test expectation, 51435268215 failed on a locale-specific fallback word, and 51435485070 passed all ten steps at 4566c73219. Both failures were in the test file, not in the app code.",
+    "apk_size_delta": "debug APK 9,147,739 bytes: 70,092 bytes larger than the v1.3.1-source build (9,077,647) and 51,970 bytes larger than the first v1.4.0 build (9,095,769). No dependency was added."
   },
   "device_test": {
     "document": "HANDOFF/DEVICE_TEST_v1.4.0.md",
     "written": "2026-12-24",
+    "revised": "2026-12-24 — rewritten for the folder-picking flow; the earlier version described the file-name dialog and no longer matched the app",
     "executed": false,
-    "checks": 44,
+    "checks": 52,
+    "deferred_checks": 1,
     "groups": [
       "T1 name and copy",
       "T2 mode switch",
-      "T3 selection and ordering",
-      "T4 list order equals page order",
-      "T5 EXIF rotation",
-      "T6 fit vs fill",
-      "T7 margins",
-      "T8 DPI and file size",
-      "T9 bulk and memory",
-      "T10 failure handling",
-      "T11 privacy",
-      "T12 PDF-to-image regression"
+      "T3 selection, ordering and per-image delete",
+      "T4 output folder and name field",
+      "T5 list order equals page order",
+      "T6 EXIF rotation",
+      "T7 fit vs fill",
+      "T8 margins",
+      "T9 DPI and file size",
+      "T10 bulk and memory",
+      "T11 failure handling",
+      "T12 privacy",
+      "T13 PDF-to-image regression"
     ],
-    "deferred": "T13 in-place update over v1.3.1 needs the release signature, so it runs after signing",
-    "apk_source": "https://github.com/sangkukzoa-ctrl/JustPDFtoImage/actions/runs/51412893563 artifact JPTI-Handoff-CI-Debug-APK",
-    "install_note": "the debug APK is signed with the debug key, so v1.3.1 must be uninstalled first; that is expected, not a defect"
+    "deferred": "T14 in-place update over v1.3.1 needs the release signature, so it runs after signing",
+    "apk_source": "https://github.com/sangkukzoa-ctrl/JustPDFToImage/actions/runs/51435485070 artifact JPTI-Handoff-CI-Debug-APK",
+    "apk_bytes": 9147739,
+    "install_note": "the debug APK is signed with the debug key, so v1.3.1 must be uninstalled first; that is expected, not a defect",
+    "previous_result": "the 2026-12-23 run of the earlier checklist reported T4-1, T4-2 and T4-3 as FAIL (conversion produced nothing). Those three were caused by the file-URI output target, which the folder-picking refactor removed. They have not been re-run yet."
   },
   "aab_signing": {
     "document": "HANDOFF/AAB_SIGNING_PROCEDURE.md",
@@ -308,5 +319,14 @@
       "the Play console accepts versionCode 6 without a rejection reason"
     ],
     "console_note": "the app signing certificate fingerprint differs from the upload certificate fingerprint; that is Google re-signing, not a defect"
+  },
+  "output_naming": {
+    "rule": "the user supplies a stem; the app alone appends exactly one lower-case '.pdf'",
+    "enforced_in": "PdfLayout.pdfStem / PdfLayout.pdfFileName / PdfLayout.stripExtensions",
+    "ui_guard": "MainActivity installs an InputFilter that strips anything extension-shaped as it is typed, shows '.pdf' as a fixed suffix outside the field, and folds the field back to a stem on focus loss",
+    "storage_guard": "the system file dialog is never asked for a file name: ACTION_OPEN_DOCUMENT_TREE returns a folder and DocumentStorage.createFile creates the document inside it",
+    "collision_policy": "DocumentStorage.unique appends ' (2)', ' (3)' … ; an existing file is never overwritten",
+    "verified_by": "project/tests/PdfLayoutTest.java — 28 literal assertions plus 25 hostile inputs against 6 invariants",
+    "locale_note": "the last-resort word is L10n.t(\"문서\", \"Document\"), so it differs between a Korean phone and the plain-Java CI runner; tests assert the shape of the name, never one language's spelling"
   }
 }

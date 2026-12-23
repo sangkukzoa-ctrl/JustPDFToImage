@@ -1,4 +1,4 @@
-# TASKS — 2026-11-26, updated 2026-12-24 (v1.4.0 device test and signing procedure)
+# TASKS — 2026-11-26, updated 2026-12-24 (output folder refactor, plain-Java layout tests, revised checklist)
 
 ## Approved active tasks
 **v1.4.0 — image → PDF and the rename to Just PDF & Image.** Source is complete on `main` and compiles.
@@ -22,11 +22,36 @@ Build, signing and publication are **blocked**: the Google Play personal develop
 - [x] `versionCode 6`, `versionName 1.4.0`.
 - [x] Fixed the literal `\n` in the English subtitle and the hardcoded footer version string.
 - [x] Updated `RELEASE_NOTES.md`, `STORE_LISTING_KO_EN.md`, both READMEs, `STATE.json` and this file.
-- [x] Compilation verified by the nonpublishing CI: run `51412893563` completed/success on `main` at `1a48a8bba9` (2026-12-23T18:58Z). PageSelection tests, `assembleDebug`, `assembleRelease` and `bundleRelease` all passed. Debug APK 9,095,769 bytes, 18,122 bytes larger than the v1.3.1-source build — the new code only, no dependency added.
-- [x] Wrote the on-device checklist: `HANDOFF/DEVICE_TEST_v1.4.0.md` — 44 checks in 12 groups (T1–T12), plus T13 for the in-place update, which needs the release signature. Written 2026-12-24, **not yet executed**.
+- [x] Compilation verified by the nonpublishing CI: first green run `51412893563` at `1a48a8bba9` (2026-12-23T18:58Z); latest green run `51435485070` at `4566c73219` (2026-12-23T20:52Z). PageSelection tests, `assembleDebug`, `assembleRelease` and `bundleRelease` all passed. Debug APK 9,095,769 bytes, 18,122 bytes larger than the v1.3.1-source build — the new code only, no dependency added.
+- [x] Wrote the on-device checklist: `HANDOFF/DEVICE_TEST_v1.4.0.md`. Revised the same day to 53 checks in 14 groups: 52 run on the debug APK (T1–T13) and T14 covers the in-place update, which needs the release signature. **Not yet executed**.
 - [ ] Execute the on-device checklist and fill in its result table. Ordering, EXIF rotation, fit vs fill and the file size at each DPI are the four that decide whether this ships.
 - [x] Designed the AAB signing procedure: `HANDOFF/AAB_SIGNING_PROCEDURE.md` — one-shot upload-key workflow, build/sign/verify workflow, Play Console steps and the rejection table. Designed 2026-12-24, **not yet executed**.
 - [ ] Build and sign the v1.4.0 AAB once the Play fee is secured.
+
+## v1.4.0 — output folder and naming (2026-12-24)
+
+The earlier build asked the system dialog for a file name. That dialog can hand back a name with a
+different extension, and it produced `T4-1`/`T4-2`/`T4-3` FAIL on the device. The flow is now:
+the user picks a **folder**, types a **stem**, and the app alone writes the file.
+
+- [x] `MainActivity` uses `ACTION_OPEN_DOCUMENT_TREE` for the image → PDF target. The system dialog never sees a file name.
+- [x] The name field carries a stem only. An `InputFilter` strips anything extension-shaped as it is typed, `.pdf` is shown as a fixed suffix outside the field, and the field folds back to a stem on focus loss. `시험.pdf` becomes `시험`, `보고서.JPG` becomes `보고서`.
+- [x] The status line under the button reads `저장 위치: <folder> / <stem>.pdf`.
+- [x] `onSaveInstanceState` stores `outputPdfFolder` under `pdfFolder`; `restoreState` restores it through `PdfLayout.stripExtensions`, so a name saved by the previous build cannot come back with a doubled extension.
+- [x] `refreshImageList` fills the field with a stem, not a full file name.
+- [x] `PdfLayout` is `public` and owns the naming rules (`pdfStem`, `pdfFileName`, `stripExtensions`, `cleanImageBaseName`). `ImageToPdfEngine` delegates to it.
+- [x] `DocumentStorage.unique` appends ` (2)`, ` (3)` … so an existing file is never overwritten.
+- [x] Added `project/tests/PdfLayoutTest.java`: page geometry, DPI budget, EXIF orientation and the naming invariants, run by plain `javac` in CI with no Android SDK.
+- [x] CI green: run `51435485070` completed/success at `4566c73219` (2026-12-23T20:52Z), all ten steps, none skipped. The earlier `PdfLayout is not public` failure is resolved and proven by the Gradle step passing.
+- [x] Debug APK 9,147,739 bytes, attached to the session and available as the `JPTI-Handoff-CI-Debug-APK` artifact.
+- [ ] Re-run the revised checklist on the device, starting with T4 and T5.
+
+### Two test defects found by CI, both in the test file
+
+- `51433707416` — `portrait cover width fills A4: expected 595.0, got 631.5`. The portrait cover case asserted contain's numbers. A 3000×4000 photo is wider than A4 relative to its height, so cover fills the height and overflows the width: 631.5 × 842, cropped 18.25 pt each side. The layout code was right; the expectation was wrong.
+- `51435268215` — `empty fallback still yields .pdf: expected '문서.pdf', got 'Document.pdf'`. The last-resort word comes from `L10n.t("문서", "Document")`, so it is Korean on a Korean phone and English on the plain-Java runner. The test now asserts the shape of the name, never one language's spelling.
+
+Both were confirmed before the fix by porting `PdfLayout` and every assertion in the test file to Python: 228 checks, 0 failures after the corrections.
 
 ## Blocked / waiting
 - Google Play personal developer registration fee — not secured. Blocks the v1.4.0 build, signing and the first Play upload.
