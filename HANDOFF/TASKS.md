@@ -1,10 +1,14 @@
-# TASKS — 2026-11-26, updated 2026-12-24 (v1.4.0 source)
+# TASKS — 2026-11-26, updated 2026-12-24 (v1.4.0 device test and signing procedure)
 
 ## Approved active tasks
-**v1.4.0 — image → PDF and the rename to Just PDF & Image.** Source is complete on `main`.
+**v1.4.0 — image → PDF and the rename to Just PDF & Image.** Source is complete on `main` and compiles.
+The on-device checklist and the AAB signing procedure are both written and waiting to be executed.
 Build, signing and publication are **blocked**: the Google Play personal developer registration fee is not secured yet.
 
 ## v1.4.0 — image → PDF (source complete 2026-12-24)
+
+> **Correction to an earlier decision.** The recorded plan was to sign the Play AAB by replacing the signature block of the published v1.3.1 AAB so the payload stayed byte-identical. That only works if the first Play upload is v1.3.1. v1.4.0 carries new code, so its AAB must be built from source. The signing step itself does not change — the unsigned AAB is signed with the upload key by `jarsigner`. Only the input changed. Details in `HANDOFF/AAB_SIGNING_PROCEDURE.md` section 0.
+
 - [x] Added `ImageToPdfEngine.java`. Uses `android.graphics.pdf.PdfDocument` for pages and `android.media.ExifInterface` for camera rotation. No new dependency, no new permission.
 - [x] Page sizes: A4 (595×842 pt), Letter (612×792 pt), fit-to-image (longest side 842 pt).
 - [x] Placement: fit (contain, may leave margins) and fill (cover, crops edges). No stretch option exists by design.
@@ -19,7 +23,9 @@ Build, signing and publication are **blocked**: the Google Play personal develop
 - [x] Fixed the literal `\n` in the English subtitle and the hardcoded footer version string.
 - [x] Updated `RELEASE_NOTES.md`, `STORE_LISTING_KO_EN.md`, both READMEs, `STATE.json` and this file.
 - [x] Compilation verified by the nonpublishing CI: run `51412893563` completed/success on `main` at `1a48a8bba9` (2026-12-23T18:58Z). PageSelection tests, `assembleDebug`, `assembleRelease` and `bundleRelease` all passed. Debug APK 9,095,769 bytes, 18,122 bytes larger than the v1.3.1-source build — the new code only, no dependency added.
-- [ ] On-device test of image → PDF: ordering, EXIF rotation, fit vs fill, file size at each DPI.
+- [x] Wrote the on-device checklist: `HANDOFF/DEVICE_TEST_v1.4.0.md` — 44 checks in 12 groups (T1–T12), plus T13 for the in-place update, which needs the release signature. Written 2026-12-24, **not yet executed**.
+- [ ] Execute the on-device checklist and fill in its result table. Ordering, EXIF rotation, fit vs fill and the file size at each DPI are the four that decide whether this ships.
+- [x] Designed the AAB signing procedure: `HANDOFF/AAB_SIGNING_PROCEDURE.md` — one-shot upload-key workflow, build/sign/verify workflow, Play Console steps and the rejection table. Designed 2026-12-24, **not yet executed**.
 - [ ] Build and sign the v1.4.0 AAB once the Play fee is secured.
 
 ## Blocked / waiting
