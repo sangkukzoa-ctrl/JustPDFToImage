@@ -37,6 +37,16 @@ jobs:
           mkdir -p /tmp/jpti-tests
           javac -d /tmp/jpti-tests project/app/src/main/java/com/hsiwan/pdfimage/L10n.java project/app/src/main/java/com/hsiwan/pdfimage/PageSelection.java project/tests/PageSelectionTest.java
           java -cp /tmp/jpti-tests PageSelectionTest
+      - name: Test PDF page layout with plain Java
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/jpti-layout
+          javac -d /tmp/jpti-layout \
+            project/app/src/main/java/com/hsiwan/pdfimage/L10n.java \
+            project/app/src/main/java/com/hsiwan/pdfimage/PdfLayout.java \
+            project/tests/PdfLayoutTest.java
+          java -cp /tmp/jpti-layout PdfLayoutTest
       - name: Build debug APK and unsigned release outputs (no signing / no releases)
         shell: bash
         run: |
