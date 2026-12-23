@@ -8,36 +8,38 @@ import java.util.Locale;
  * Deliberately free of Android imports: the whole layout can then be exercised by plain Java
  * tests in CI, without an emulator. ImageToPdfEngine owns the pixels, this owns the numbers.
  * Every value is in PostScript points (1/72 inch), which is what PdfDocument expects.
+ *
+ * Public because the CI test lives outside this package and compiles against this file alone.
  */
-final class PdfLayout {
+public final class PdfLayout {
     private PdfLayout() { }
 
-    static final int PAGE_A4 = 0;
-    static final int PAGE_LETTER = 1;
-    static final int PAGE_IMAGE = 2;
-    static final int FIT_CONTAIN = 0;
-    static final int FIT_COVER = 1;
+    public static final int PAGE_A4 = 0;
+    public static final int PAGE_LETTER = 1;
+    public static final int PAGE_IMAGE = 2;
+    public static final int FIT_CONTAIN = 0;
+    public static final int FIT_COVER = 1;
 
-    static final int A4_WIDTH = 595;
-    static final int A4_HEIGHT = 842;
-    static final int LETTER_WIDTH = 612;
-    static final int LETTER_HEIGHT = 792;
+    public static final int A4_WIDTH = 595;
+    public static final int A4_HEIGHT = 842;
+    public static final int LETTER_WIDTH = 612;
+    public static final int LETTER_HEIGHT = 792;
     /** Longest side of a "fit to image" page, in points. */
-    static final double IMAGE_PAGE_LONGEST = 842.0;
+    public static final double IMAGE_PAGE_LONGEST = 842.0;
     /** Hard ceiling on decoded pixels per page, so a huge photo cannot exhaust the heap. */
-    static final int MAX_PIXELS = 18_000_000;
+    public static final int MAX_PIXELS = 18_000_000;
 
     /** EXIF orientation values, repeated here so this class needs no Android import. */
-    static final int ORIENTATION_NORMAL = 1;
-    static final int ORIENTATION_FLIP_HORIZONTAL = 2;
-    static final int ORIENTATION_ROTATE_180 = 3;
-    static final int ORIENTATION_FLIP_VERTICAL = 4;
-    static final int ORIENTATION_TRANSPOSE = 5;
-    static final int ORIENTATION_ROTATE_90 = 6;
-    static final int ORIENTATION_TRANSVERSE = 7;
-    static final int ORIENTATION_ROTATE_270 = 8;
+    public static final int ORIENTATION_NORMAL = 1;
+    public static final int ORIENTATION_FLIP_HORIZONTAL = 2;
+    public static final int ORIENTATION_ROTATE_180 = 3;
+    public static final int ORIENTATION_FLIP_VERTICAL = 4;
+    public static final int ORIENTATION_TRANSPOSE = 5;
+    public static final int ORIENTATION_ROTATE_90 = 6;
+    public static final int ORIENTATION_TRANSVERSE = 7;
+    public static final int ORIENTATION_ROTATE_270 = 8;
 
-    static int[] pageSize(int pageKind, int imageWidth, int imageHeight) {
+    public static int[] pageSize(int pageKind, int imageWidth, int imageHeight) {
         if (pageKind == PAGE_LETTER) return new int[]{LETTER_WIDTH, LETTER_HEIGHT};
         if (pageKind == PAGE_A4) return new int[]{A4_WIDTH, A4_HEIGHT};
         double longest = Math.max(imageWidth, imageHeight);
@@ -49,7 +51,7 @@ final class PdfLayout {
     }
 
     /** Printable area: the page inset by the margin, clamped so it can never collapse. */
-    static float[] contentRect(int pageWidth, int pageHeight, int pageKind, int marginPt) {
+    public static float[] contentRect(int pageWidth, int pageHeight, int pageKind, int marginPt) {
         int margin = pageKind == PAGE_IMAGE ? 0 : marginPt;
         float limit = Math.min(pageWidth, pageHeight) / 4f;
         float m = Math.min(margin, limit);
@@ -61,8 +63,8 @@ final class PdfLayout {
      * FIT_CONTAIN keeps the whole image and leaves margins; FIT_COVER fills the page and crops.
      * Both keep the aspect ratio, so nothing is ever stretched.
      */
-    static float[] drawnRect(float[] content, int imageWidth, int imageHeight,
-                             int pageKind, int fit) {
+    public static float[] drawnRect(float[] content, int imageWidth, int imageHeight,
+                                    int pageKind, int fit) {
         float contentWidth = content[2] - content[0];
         float contentHeight = content[3] - content[1];
         float scaleX = contentWidth / imageWidth;
@@ -77,7 +79,7 @@ final class PdfLayout {
     }
 
     /** Decoded pixel budget for one page at the chosen DPI, capped by MAX_PIXELS. */
-    static int pixelBudget(float[] drawn, int dpi) {
+    public static int pixelBudget(float[] drawn, int dpi) {
         double scale = dpi / 72.0;
         double width = drawn[2] - drawn[0];
         double height = drawn[3] - drawn[1];
@@ -88,7 +90,7 @@ final class PdfLayout {
     }
 
     /** Swaps width and height for the four EXIF orientations that turn the image sideways. */
-    static int[] orientedSize(int width, int height, int orientation) {
+    public static int[] orientedSize(int width, int height, int orientation) {
         switch (orientation) {
             case ORIENTATION_TRANSPOSE:
             case ORIENTATION_ROTATE_90:
@@ -100,23 +102,65 @@ final class PdfLayout {
         }
     }
 
-    /** Strips the image extension so the PDF can reuse the stem. */
-    static String cleanImageBaseName(String fileName) {
-        String s = fileName == null ? L10n.t("이미지", "Image") : fileName.trim();
-        int dot = s.lastIndexOf('.');
-        if (dot > 0) s = s.substring(0, dot);
+    // ------------------------------------------------------------------ naming
+
+    /** Characters no SAF provider accepts, plus the dots and spaces Windows hides. */
+    private static String sanitize(String value) {
+        String s = value == null ? "" : value.trim();
         s = s.replaceAll("[\\\\/:*?\"<>|\\p{Cntrl}]", "_").trim();
-        s = s.replaceAll("[. ]+$", "").trim();
+        s = s.replaceAll("^[. ]+", "");
+        s = s.replaceAll("[. ]+$", "");
+        return s;
+    }
+
+    /**
+     * True when the text after the last dot is a file extension rather than part of the name.
+     * Digits alone are not an extension, so "report.4" and "2026.12" keep their dots.
+     */
+    private static boolean looksLikeExtension(String tail) {
+        if (tail.isEmpty() || tail.length() > 5) return false;
+        if (tail.matches("\\d+")) return false;
+        return tail.matches("[A-Za-z0-9]+");
+    }
+
+    /**
+     * Removes every trailing extension, including the ones a user types by mistake:
+     * "report.jpg" and "report.pdf.pdf" both become "report". This is what stops a PDF from
+     * being saved under a name that claims to be something else.
+     */
+    public static String stripExtensions(String name) {
+        String s = name == null ? "" : name.trim();
+        while (true) {
+            int dot = s.lastIndexOf('.');
+            if (dot <= 0 || dot == s.length() - 1) break;
+            if (!looksLikeExtension(s.substring(dot + 1))) break;
+            s = s.substring(0, dot);
+        }
+        return s;
+    }
+
+    /** Strips the image extension so the PDF can reuse the stem. */
+    public static String cleanImageBaseName(String fileName) {
+        String s = sanitize(stripExtensions(fileName));
         return s.isEmpty() ? L10n.t("이미지", "Image") : s;
     }
 
-    static String pdfFileName(String requested, String fallback) {
-        String s = requested == null ? "" : requested.trim();
-        if (s.isEmpty()) s = fallback;
-        s = s.replaceAll("[\\\\/:*?\"<>|\\p{Cntrl}]", "_").trim();
-        s = s.replaceAll("[. ]+$", "").trim();
-        if (s.isEmpty()) s = fallback;
-        if (!s.toLowerCase(Locale.ROOT).endsWith(".pdf")) s = s + ".pdf";
-        return s;
+    /**
+     * The name the app will actually write, minus the extension. Everything the user can
+     * influence ends up here; the extension is added back by the app alone.
+     */
+    public static String pdfStem(String requested, String fallback) {
+        String stem = sanitize(stripExtensions(requested));
+        if (stem.isEmpty()) stem = sanitize(stripExtensions(fallback));
+        if (stem.isEmpty()) stem = L10n.t("문서", "Document");
+        return stem;
+    }
+
+    /**
+     * The only place the app decides what a PDF is called. The extension is not negotiable:
+     * whatever the user typed, the result ends in exactly one lower-case ".pdf".
+     */
+    public static String pdfFileName(String requested, String fallback) {
+        return pdfStem(requested, fallback) + ".pdf";
     }
 }

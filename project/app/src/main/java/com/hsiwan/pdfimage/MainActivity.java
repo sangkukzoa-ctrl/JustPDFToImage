@@ -18,6 +18,8 @@ import android.net.Uri;
 import android.os.Bundle;
 import android.provider.DocumentsContract;
 import android.provider.OpenableColumns;
+import android.text.InputFilter;
+import android.text.Spanned;
 import android.text.TextUtils;
 import android.view.Gravity;
 import android.view.View;
@@ -56,7 +58,7 @@ public final class MainActivity extends Activity {
     private static final int REQUEST_PDFS = 101;
     private static final int REQUEST_FOLDER = 102;
     private static final int REQUEST_IMAGES = 103;
-    private static final int REQUEST_PDF_FILE = 104;
+    private static final int REQUEST_PDF_FOLDER = 104;
 
     private static final int MODE_PDF = 0;
     private static final int MODE_IMAGE = 1;
@@ -89,7 +91,8 @@ public final class MainActivity extends Activity {
     private final Map<String, Bitmap> thumbs = new HashMap<>();
     private final Set<String> thumbLoading = new HashSet<>();
     private final Set<String> thumbFailed = new HashSet<>();
-    private Uri outputPdf;
+    private Uri outputPdfFolder;
+    private Uri lastOutputPdf;
     private String lastAutoName = "";
 
     private final ExecutorService executor = Executors.newSingleThreadExecutor();
@@ -402,20 +405,46 @@ public final class MainActivity extends Activity {
         LinearLayout saveCard = card();
         body.addView(saveCard, space(-1, -2, 0, 14));
         saveCard.addView(label(L10n.t("02   저장 파일", "02   Output file"), 17, DARK, true));
-        saveCard.addView(label(L10n.t("PDF 파일 이름과 저장 위치를 정하세요.", "Choose the PDF file name and where to save it."),
+        saveCard.addView(label(L10n.t("PDF 파일 이름과 저장 폴더를 정하세요. 확장자는 .pdf로 고정됩니다.",
+                        "Choose the PDF file name and the folder to save it in. The extension is always .pdf."),
                 13, MUTED, false), space(-1, -2, 0, 12));
         pdfNameEdit = new EditText(this);
         pdfNameEdit.setSingleLine(true);
         pdfNameEdit.setTextSize(15);
-        pdfNameEdit.setHint(L10n.t("예: 인보이스_2026-12.pdf", "e.g. invoices_2026-12.pdf"));
+        pdfNameEdit.setHint(L10n.t("예: 인보이스_2026-12", "e.g. invoices_2026-12"));
         pdfNameEdit.setPadding(dp(12), dp(5), dp(12), dp(5));
         pdfNameEdit.setBackground(round(Color.rgb(247, 249, 251), 10, Color.rgb(214, 223, 229)));
-        saveCard.addView(pdfNameEdit, new LinearLayout.LayoutParams(-1, dp(48)));
-        imageSaveButton = action(L10n.t("저장 위치 선택", "Choose save location"), false);
+        // The extension is not the user's to type. Anything that looks like one is stripped as it
+        // arrives, and ".pdf" is shown as a fixed suffix, so the field cannot produce
+        // "invoice.pdf.pdf" or "invoice.jpg" no matter what is pasted into it.
+        pdfNameEdit.setFilters(new InputFilter[]{new InputFilter() {
+            @Override public CharSequence filter(CharSequence source, int start, int end,
+                                                 Spanned dest, int dstart, int dend) {
+                String incoming = source.subSequence(start, end).toString();
+                if (incoming.trim().isEmpty() || incoming.indexOf('.') < 0) return null;
+                String head = dest.subSequence(0, dstart).toString();
+                String joined = head + incoming + dest.subSequence(dend, dest.length()).toString();
+                String stem = PdfLayout.stripExtensions(joined);
+                if (stem.equals(joined)) return null;
+                return stem.length() <= head.length() ? "" : stem.substring(head.length());
+            }
+        }});
+        pdfNameEdit.setOnFocusChangeListener((v, hasFocus) -> {
+            if (!hasFocus) normalizePdfNameField();
+        });
+        LinearLayout nameRow = row();
+        nameRow.addView(pdfNameEdit, weighted(48, 0));
+        TextView nameSuffix = label(".pdf", 15, MUTED, true);
+        nameSuffix.setGravity(Gravity.CENTER_VERTICAL);
+        LinearLayout.LayoutParams nameSuffixLp = new LinearLayout.LayoutParams(-2, dp(48));
+        nameSuffixLp.leftMargin = dp(8);
+        nameRow.addView(nameSuffix, nameSuffixLp);
+        saveCard.addView(nameRow);
+        imageSaveButton = action(L10n.t("저장 폴더 선택", "Choose save folder"), false);
         saveCard.addView(imageSaveButton, space(-1, dp(47), 0, 10));
-        imageSaveText = label(L10n.t("저장 위치가 지정되지 않았습니다.", "No save location selected."), 13, MUTED, false);
+        imageSaveText = label(L10n.t("저장 폴더가 지정되지 않았습니다.", "No save folder selected."), 13, MUTED, false);
         saveCard.addView(imageSaveText, space(-1, -2, 0, 11));
-        imageSaveButton.setOnClickListener(v -> pickPdfFile());
+        imageSaveButton.setOnClickListener(v -> pickPdfFolder());
 
         LinearLayout optionsCard = card();
         body.addView(optionsCard, space(-1, -2, 0, 14));
@@ -561,20 +590,36 @@ public final class MainActivity extends Activity {
         startActivityForResult(intent, REQUEST_IMAGES);
     }
 
-    private void pickPdfFile() {
-        Intent intent = new Intent(Intent.ACTION_CREATE_DOCUMENT);
-        intent.addCategory(Intent.CATEGORY_OPENABLE);
-        intent.setType("application/pdf");
-        intent.putExtra(Intent.EXTRA_TITLE, suggestedPdfName());
-        startActivityForResult(intent, REQUEST_PDF_FILE);
+    /**
+     * Picks the folder only. The file is created by the app inside it, so the system dialog
+     * never gets a chance to hand back a name with a different extension.
+     */
+    private void pickPdfFolder() {
+        Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE);
+        intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION
+                | Intent.FLAG_GRANT_WRITE_URI_PERMISSION
+                | Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
+        startActivityForResult(intent, REQUEST_PDF_FOLDER);
     }
 
-    private String suggestedPdfName() {
+    /** Folds the field back to a bare stem when it loses focus. */
+    private void normalizePdfNameField() {
+        if (pdfNameEdit == null) return;
+        String typed = pdfNameEdit.getText().toString();
+        String stem = PdfLayout.stripExtensions(typed);
+        if (!stem.equals(typed)) {
+            pdfNameEdit.setText(stem);
+            pdfNameEdit.setSelection(stem.length());
+        }
+    }
+
+    /** The name the PDF will get, minus the extension the app adds itself. */
+    private String suggestedPdfStem() {
         String typed = pdfNameEdit == null ? "" : pdfNameEdit.getText().toString().trim();
         String fallback = images.isEmpty()
                 ? L10n.t("문서", "Document")
                 : ImageToPdfEngine.cleanImageBaseName(images.get(0).name);
-        return ImageToPdfEngine.pdfFileName(typed, fallback);
+        return PdfLayout.pdfStem(typed, fallback);
     }
 
     @Override protected void onActivityResult(int requestCode, int resultCode, Intent data) {
@@ -621,8 +666,17 @@ public final class MainActivity extends Activity {
             }
             if (added == 0) toast(L10n.t("새로 추가한 이미지가 없습니다.", "No new images were added."));
             refreshImageList();
-        } else if (requestCode == REQUEST_PDF_FILE && data.getData() != null) {
-            outputPdf = data.getData();
+        } else if (requestCode == REQUEST_PDF_FOLDER && data.getData() != null) {
+            Uri uri = data.getData();
+            try {
+                getContentResolver().takePersistableUriPermission(uri,
+                        Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
+                outputPdfFolder = uri;
+            } catch (SecurityException ex) {
+                outputPdfFolder = null;
+                toast(L10n.t("폴더 쓰기 권한을 부여하지 못했습니다. 다시 선택하세요.",
+                        "Could not grant folder write access. Please choose again."));
+            }
             refreshPdfTarget();
         }
         refreshEnabled();
@@ -707,16 +761,22 @@ public final class MainActivity extends Activity {
 
     private void refreshPdfTarget() {
         if (imageSaveText == null) return;
-        if (outputPdf == null) {
-            imageSaveText.setText(L10n.t("저장 위치가 지정되지 않았습니다.", "No save location selected."));
+        if (outputPdfFolder == null) {
+            imageSaveText.setText(L10n.t("저장 폴더가 지정되지 않았습니다.", "No save folder selected."));
             return;
         }
         String name = null;
-        try (Cursor cursor = getContentResolver().query(outputPdf,
-                new String[]{OpenableColumns.DISPLAY_NAME}, null, null, null)) {
-            if (cursor != null && cursor.moveToFirst()) name = cursor.getString(0);
+        try {
+            Uri documentUri = DocumentsContract.buildDocumentUriUsingTree(outputPdfFolder,
+                    DocumentsContract.getTreeDocumentId(outputPdfFolder));
+            try (Cursor cursor = getContentResolver().query(documentUri,
+                    new String[]{DocumentsContract.Document.COLUMN_DISPLAY_NAME}, null, null, null)) {
+                if (cursor != null && cursor.moveToFirst()) name = cursor.getString(0);
+            }
         } catch (Exception ignored) { }
-        imageSaveText.setText(L10n.t("저장 위치: ", "Save to: ") + (name != null ? name : outputPdf.toString()));
+        imageSaveText.setText(L10n.t("저장 위치: ", "Save to: ")
+                + (name != null ? name : outputPdfFolder.toString())
+                + " / " + suggestedPdfStem() + ".pdf");
     }
 
     private void refreshImageList() {
@@ -774,9 +834,10 @@ public final class MainActivity extends Activity {
             imageListBox.addView(line, new LinearLayout.LayoutParams(-1, -2));
         }
         if (pdfNameEdit != null) {
+            // The field carries a stem only; PdfLayout appends ".pdf" when the file is written.
             String auto = images.isEmpty()
                     ? ""
-                    : ImageToPdfEngine.cleanImageBaseName(images.get(0).name) + ".pdf";
+                    : ImageToPdfEngine.cleanImageBaseName(images.get(0).name);
             String current = pdfNameEdit.getText().toString().trim();
             if (!auto.isEmpty() && (current.isEmpty() || current.equals(lastAutoName))) {
                 pdfNameEdit.setText(auto);
@@ -787,10 +848,10 @@ public final class MainActivity extends Activity {
     }
 
     private void openOutputPdf() {
-        if (outputPdf == null) return;
+        if (lastOutputPdf == null) return;
         try {
             Intent view = new Intent(Intent.ACTION_VIEW);
-            view.setDataAndType(outputPdf, "application/pdf");
+            view.setDataAndType(lastOutputPdf, "application/pdf");
             view.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
             startActivity(view);
         } catch (Exception e) {
@@ -919,9 +980,9 @@ public final class MainActivity extends Activity {
             toast(L10n.t("이미지를 먼저 추가하세요.", "Add images first."));
             return;
         }
-        if (outputPdf == null) {
-            toast(L10n.t("저장 위치를 먼저 선택하세요. (02 저장 파일)",
-                    "Choose a save location first (02 Output file)."));
+        if (outputPdfFolder == null) {
+            toast(L10n.t("저장 폴더를 먼저 선택하세요. (02 저장 파일)",
+                    "Choose a save folder first (02 Output file)."));
             return;
         }
         int[] dpis = {150, 200, 300};
@@ -933,10 +994,10 @@ public final class MainActivity extends Activity {
                         : ImageToPdfEngine.Options.FIT_CONTAIN,
                 margins[Math.max(0, Math.min(2, imageMarginSpinner.getSelectedItemPosition()))],
                 dpis[Math.max(0, Math.min(2, imageDpiSpinner.getSelectedItemPosition()))],
-                suggestedPdfName());
+                suggestedPdfStem());
         List<ImageToPdfEngine.InputImage> batch = new ArrayList<>();
         for (ImageItem item : images) batch.add(new ImageToPdfEngine.InputImage(item.uri, item.name));
-        Uri destination = outputPdf;
+        Uri folder = outputPdfFolder;
         converting = true;
         cancelFlag = new AtomicBoolean(false);
         AtomicBoolean runCancel = cancelFlag;
@@ -946,7 +1007,7 @@ public final class MainActivity extends Activity {
         refreshEnabled();
         executor.execute(() -> {
             ImageToPdfEngine.Result result = ImageToPdfEngine.convert(getContentResolver(),
-                    getCacheDir(), batch, destination, options, runCancel,
+                    getCacheDir(), batch, folder, options, runCancel,
                     (value, message) -> runOnUiThread(() -> {
                         if (!isFinishing()) {
                             imageProgressBar.setProgress(value);
@@ -964,8 +1025,9 @@ public final class MainActivity extends Activity {
                 imageCancelButton.setEnabled(true);
                 refreshEnabled();
                 boolean made = !result.cancelled && result.pagesWritten > 0;
+                lastOutputPdf = made ? result.outputUri : null;
                 if (imageOpenButton != null) {
-                    imageOpenButton.setVisibility(made ? View.VISIBLE : View.GONE);
+                    imageOpenButton.setVisibility(lastOutputPdf != null ? View.VISIBLE : View.GONE);
                 }
                 if (result.cancelled) {
                     toast(L10n.t("변환을 취소했습니다.", "Conversion cancelled."));
@@ -1064,7 +1126,7 @@ public final class MainActivity extends Activity {
         state.putStringArrayList("imageUris", imageUris);
         state.putStringArrayList("imageNames", imageNames);
         state.putLongArray("imageDates", imageDates);
-        state.putString("pdfTarget", outputPdf == null ? null : outputPdf.toString());
+        state.putString("pdfFolder", outputPdfFolder == null ? null : outputPdfFolder.toString());
         state.putString("pdfName", pdfNameEdit.getText().toString());
         state.putInt("imagePage", imagePageSpinner.getSelectedItemPosition());
         state.putBoolean("imageFill", imageFitGroup.getCheckedRadioButtonId() == imageFillButton.getId());
@@ -1098,10 +1160,10 @@ public final class MainActivity extends Activity {
                 images.add(new ImageItem(Uri.parse(imageUris.get(i)), imageNames.get(i), modified));
             }
         }
-        String pdfTarget = state.getString("pdfTarget");
-        if (pdfTarget != null) outputPdf = Uri.parse(pdfTarget);
+        String pdfFolder = state.getString("pdfFolder");
+        if (pdfFolder != null) outputPdfFolder = Uri.parse(pdfFolder);
         String pdfName = state.getString("pdfName");
-        if (pdfName != null) pdfNameEdit.setText(pdfName);
+        if (pdfName != null) pdfNameEdit.setText(PdfLayout.stripExtensions(pdfName));
         imagePageSpinner.setSelection(Math.max(0, Math.min(2, state.getInt("imagePage", 0))));
         if (state.getBoolean("imageFill", false)) imageFillButton.setChecked(true);
         imageMarginSpinner.setSelection(Math.max(0, Math.min(2, state.getInt("imageMargin", 0))));

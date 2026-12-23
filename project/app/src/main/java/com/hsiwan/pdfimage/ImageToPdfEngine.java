@@ -11,7 +11,6 @@ import android.graphics.RectF;
 import android.graphics.pdf.PdfDocument;
 import android.media.ExifInterface;
 import android.net.Uri;
-import android.provider.DocumentsContract;
 
 import java.io.BufferedOutputStream;
 import java.io.File;
@@ -31,7 +30,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
  *
  * PdfDocument writes the pages and ExifInterface restores camera rotation, so this
  * path adds no dependency, no permission and no network access. Pages are built in
- * cache first and copied to the chosen destination only after the whole document is
+ * cache first and copied into the chosen folder only after the whole document is
  * written, so a failure halfway through never leaves a truncated PDF behind.
  */
 final class ImageToPdfEngine {
@@ -70,6 +69,8 @@ final class ImageToPdfEngine {
         int pagesFailed;
         boolean cancelled;
         long bytesWritten;
+        /** The document this run created, so the UI can open it straight away. */
+        Uri outputUri;
         final List<String> errors = new ArrayList<>();
 
         String describe() {
@@ -103,11 +104,11 @@ final class ImageToPdfEngine {
     interface Progress { void update(int permille, String message); }
 
     static Result convert(ContentResolver resolver, File cacheDir, List<InputImage> inputs,
-                          Uri destination, Options options, AtomicBoolean cancel, Progress progress) {
+                          Uri folder, Options options, AtomicBoolean cancel, Progress progress) {
         // Nothing may escape: an exception on the worker thread would leave the UI stuck on
         // "starting" with no message, which is indistinguishable from the button doing nothing.
         try {
-            return convertInner(resolver, cacheDir, inputs, destination, options, cancel, progress);
+            return convertInner(resolver, cacheDir, inputs, folder, options, cancel, progress);
         } catch (Throwable unexpected) {
             Result result = new Result();
             result.errors.add(L10n.t("예상하지 못한 오류: ", "Unexpected error: ") + readable(unexpected));
@@ -116,7 +117,7 @@ final class ImageToPdfEngine {
     }
 
     private static Result convertInner(ContentResolver resolver, File cacheDir, List<InputImage> inputs,
-                                       Uri destination, Options options, AtomicBoolean cancel,
+                                       Uri folder, Options options, AtomicBoolean cancel,
                                        Progress progress) {
         Result result = new Result();
         if (inputs.isEmpty()) {
@@ -197,19 +198,16 @@ final class ImageToPdfEngine {
                     document.writeTo(out);
                 }
                 result.bytesWritten = temp.length();
-                copyToDestination(resolver, temp, destination);
+                writeToFolder(resolver, temp, folder, options.fileName, result);
             } else if (!result.cancelled) {
                 result.errors.add(L10n.t("PDF로 만들 수 있는 이미지가 없습니다.",
                         "No image could be turned into a PDF page."));
-                discardDestination(resolver, destination);
             }
         } catch (OutOfMemoryError oom) {
             result.errors.add(L10n.t("메모리 부족으로 PDF를 저장하지 못했습니다.",
                     "Out of memory; the PDF was not saved."));
-            discardDestination(resolver, destination);
         } catch (Exception e) {
             result.errors.add(L10n.t("PDF를 저장하지 못했습니다: ", "Could not save the PDF: ") + readable(e));
-            discardDestination(resolver, destination);
         } finally {
             try { document.close(); } catch (Exception ignored) { }
             if (temp != null) {
@@ -378,15 +376,23 @@ final class ImageToPdfEngine {
     }
 
     /**
-     * Removes the empty document the system picker created, so a failed run never leaves a
-     * zero-byte PDF behind that looks like a finished file but cannot be opened.
+     * Creates the file inside the folder the user chose and copies the finished PDF into it.
+     *
+     * The app, not the user, decides the name: PdfLayout guarantees exactly one lower-case
+     * ".pdf". Nothing is created until the whole document already exists in cache, and a failed
+     * copy deletes the document again, so a broken run never leaves a half-written PDF behind.
      */
-    private static void discardDestination(ContentResolver resolver, Uri destination) {
-        if (destination == null) return;
+    private static void writeToFolder(ContentResolver resolver, File source, Uri folder,
+                                      String requestedName, Result result) throws IOException {
+        DocumentStorage storage = new DocumentStorage(resolver, folder);
+        String name = PdfLayout.pdfFileName(requestedName, L10n.t("문서", "Document"));
+        Uri target = storage.createFile(storage.root(), storage.rootNames(), name, "application/pdf");
         try {
-            DocumentsContract.deleteDocument(resolver, destination);
-        } catch (Exception ignored) {
-            // Not a document URI, or the provider refused: nothing else we can do here.
+            copyToDestination(resolver, source, target);
+            result.outputUri = target;
+        } catch (IOException e) {
+            storage.deleteIfPossible(target);
+            throw e;
         }
     }
 
@@ -406,6 +412,10 @@ final class ImageToPdfEngine {
 
     static String pdfFileName(String requested, String fallback) {
         return PdfLayout.pdfFileName(requested, fallback);
+    }
+
+    static String pdfStem(String requested, String fallback) {
+        return PdfLayout.pdfStem(requested, fallback);
     }
 
     private static String readable(Throwable e) {

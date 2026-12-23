@@ -143,10 +143,50 @@ public class PdfLayoutTest {
         notEmpty("null name falls back", PdfLayout.cleanImageBaseName(null));
 
         eqStr("appends .pdf", "report.pdf", PdfLayout.pdfFileName("report", "x"));
-        eqStr("keeps an existing .pdf", "report.PDF", PdfLayout.pdfFileName("report.PDF", "x"));
         eqStr("blank name uses the fallback", "x.pdf", PdfLayout.pdfFileName("   ", "x"));
         eqStr("null name uses the fallback", "x.pdf", PdfLayout.pdfFileName(null, "x"));
         eqStr("sanitises the requested name", "a_b.pdf", PdfLayout.pdfFileName("a/b", "x"));
+
+        // --- the extension belongs to the app, not to the user ----------------
+        // Whatever is typed, the result must end in exactly one lower-case ".pdf".
+        eqStr("upper-case .PDF is normalised", "report.pdf", PdfLayout.pdfFileName("report.PDF", "x"));
+        eqStr("a foreign extension is replaced", "report.pdf", PdfLayout.pdfFileName("report.jpg", "x"));
+        eqStr("a doubled extension collapses", "report.pdf", PdfLayout.pdfFileName("report.pdf.pdf", "x"));
+        eqStr("png is replaced", "invoice.pdf", PdfLayout.pdfFileName("invoice.PNG", "x"));
+        eqStr("heic is replaced", "scan.pdf", PdfLayout.pdfFileName("scan.heic", "x"));
+        eqStr("a trailing dot is dropped", "my report.pdf", PdfLayout.pdfFileName("my report.", "x"));
+        eqStr("a dot-number is part of the name", "report.4.pdf", PdfLayout.pdfFileName("report.4", "x"));
+        eqStr("a date keeps its dot", "2026.12 report.pdf", PdfLayout.pdfFileName("2026.12 report", "x"));
+        eqStr("a version keeps its dot", "v1.2.pdf", PdfLayout.pdfFileName("v1.2", "x"));
+        eqStr("korean text survives", "인보이스_2026-12.pdf", PdfLayout.pdfFileName("인보이스_2026-12", "x"));
+        eqStr("leading dots are dropped", "hidden.pdf", PdfLayout.pdfFileName("..hidden", "x"));
+        eqStr("empty fallback still yields .pdf", "문서.pdf", PdfLayout.pdfFileName("", ""));
+
+        // --- stem and extension are separate ----------------------------------
+        eqStr("stem drops the extension", "report", PdfLayout.pdfStem("report.pdf", "x"));
+        eqStr("stem of a foreign extension", "report", PdfLayout.pdfStem("report.jpg", "x"));
+        eqStr("stem falls back", "x", PdfLayout.pdfStem("   ", "x"));
+        eqStr("strip removes one extension", "report", PdfLayout.stripExtensions("report.pdf"));
+        eqStr("strip removes them all", "report", PdfLayout.stripExtensions("report.pdf.pdf"));
+        eqStr("strip keeps a dot-number", "report.4", PdfLayout.stripExtensions("report.4"));
+        eqStr("strip keeps an inner dot", "2026.12 report", PdfLayout.stripExtensions("2026.12 report"));
+        eqStr("strip keeps a leading dot", ".nomedia", PdfLayout.stripExtensions(".nomedia"));
+
+        // Every produced name must satisfy the invariant, whatever the input.
+        String[] hostile = {"a.pdf", "a.PDF", "a.jpg", "a.pdf.jpg", "a.pdf.pdf.pdf", "a.",
+                "a ", " a", "a/b", "a\\b", "a:b", "a*b", "a?b", "a\"b", "a<b", "a>b", "a|b",
+                "", "   ", ".", "..", "...", "a.b.c.d.e", "보고서.pdf", "보고서.JPG"};
+        for (String input : hostile) {
+            String produced = PdfLayout.pdfFileName(input, "fallback");
+            isTrue("ends with .pdf: " + input, produced.endsWith(".pdf"));
+            isTrue("exactly one .pdf: " + input,
+                    produced.length() - produced.replace(".pdf", "").length() == 4);
+            isTrue("no upper-case extension: " + input, !produced.endsWith(".PDF"));
+            isTrue("no trailing dot before .pdf: " + input, !produced.endsWith("..pdf"));
+            isTrue("no leading dot: " + input, !produced.startsWith("."));
+            isTrue("no path separator: " + input,
+                    produced.indexOf('/') < 0 && produced.indexOf('\\') < 0);
+        }
 
         System.out.println("PdfLayout tests: PASS (" + checks + " checks)");
     }
