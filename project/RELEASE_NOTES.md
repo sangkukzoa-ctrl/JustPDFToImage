@@ -1,40 +1,54 @@
-# Just PDF to Image v1.3.1 — by 2bornot
+# Just PDF & Image v1.4.0 — by 2bornot
 
 ## 한국어
 
-**PDF를 이미지로. 그게 전부입니다.**
+**PDF를 이미지로, 이미지를 PDF로. 그게 전부입니다.**
 
 무료 · 광고 없음 · 인터넷 불필요 · 변환 횟수 제한 없음.
 
-- PDF 여러 개를 PNG/JPG 이미지로 일괄 변환
-- 150/200/300 DPI, JPG 품질 및 페이지 범위 지정
-- PDF에 삽입된 JPEG 원본을 재압축 없이 추출
-- 저장 폴더 선택, 진행률 확인 및 작업 취소
-- 한국어·영어 지원(기기 언어 자동 적용)
+### 새 기능 — 이미지를 PDF로
 
-**v1.3.1:** 설치 이름과 화면 제목을 **Just PDF to Image**로 통일하고 개발자명 **2bornot**을 표시했습니다. 기존 기능 및 앱 패키지명은 유지합니다.
+- 사진 여러 장을 원하는 순서대로 묶어 PDF 한 부로 저장
+- 목록에서 ↑↓로 순서 변경, 파일명 순·촬영 시각 순 정렬
+- A4 / Letter / 이미지에 맞춤, 맞춤·채움 배치, 여백 3단계
+- 150/200/300 DPI. 원본을 키우지 않고 줄이기만 하므로 용량이 예측됩니다
+- 카메라 EXIF 회전을 적용해 세로 사진이 눕지 않습니다
+- 모든 페이지가 끝난 뒤에만 저장하므로 중간에 실패해도 깨진 PDF가 남지 않습니다
+- 결과 화면에 실제 파일 용량을 표시합니다
 
-**설치:** JustPDFtoImage-v1.3.1.apk를 내려받아 Android 8.0 이상에서 설치하세요. 정식 v1.3.0 사용자는 업데이트로 설치할 수 있습니다. v1.2.0 디버그 버전은 서명이 달라 삭제 후 설치해야 합니다.
+### 그대로인 것
 
-버그와 개선 의견은 이 저장소의 Issues에 남겨주세요.
+- PDF → PNG/JPG 변환, 원본 JPEG 무손실 추출, 페이지 범위, 진행률·취소
+- 패키지명 `com.hsiwan.pdfimage` — 기존 설치 위에 업데이트됩니다
+- 광고·계정·분석·인터넷 권한 없음. 새 권한도 늘지 않았습니다
+- 한국어·영어 지원
+
+**이름 변경:** 앱 이름을 **Just PDF & Image**로 바꿨습니다. 양방향 변환기가 되었기 때문이며, 패키지명과 서명은 그대로입니다.
 
 ## English
 
-**PDF to images. Nothing else.**
+**PDF to images. Images to PDF. Nothing else.**
 
 Free · No ads · Offline · No conversion limits.
 
-- Batch convert multiple PDFs to PNG/JPG
-- Set resolution (150/200/300 DPI), JPEG quality and page range
-- Extract embedded JPEG originals without re-encoding
-- Choose an output folder, view progress and cancel
-- Korean and English interface (follows device language)
+### New — images to PDF
 
-**v1.3.1:** Installed name and interface title updated to **Just PDF to Image**, with developer **2bornot**. Existing conversion features and application ID remain unchanged.
+- Combine several photos into one PDF, in the order you set
+- Reorder with ↑↓, or sort by file name / capture time
+- A4, Letter or fit-to-image; fit or fill placement; three margin levels
+- 150/200/300 DPI. Resolution only ever shrinks the original, so file size stays predictable
+- Camera EXIF rotation is applied, so portrait photos are not sideways
+- The PDF is written only after every page succeeds, so a failure never leaves a broken file
+- The result line reports the actual file size
 
-**Install:** Download JustPDFtoImage-v1.3.1.apk (Android 8.0+). Official v1.3.0 users can update without uninstalling. The older v1.2.0 debug build uses a different signature.
+### Unchanged
 
-Report bugs and feature requests via Issues.
+- PDF → PNG/JPG conversion, lossless original JPEG extraction, page ranges, progress and cancel
+- Application ID `com.hsiwan.pdfimage` — updates install over the existing app
+- No ads, accounts, analytics or `INTERNET` permission. No new permission was added
+- Korean and English
+
+**Rename:** the app is now **Just PDF & Image** because it converts both ways. Package name and signing identity are unchanged.
 
 ---
 MIT (app source). PDFBox-Android is Apache 2.0 licensed.

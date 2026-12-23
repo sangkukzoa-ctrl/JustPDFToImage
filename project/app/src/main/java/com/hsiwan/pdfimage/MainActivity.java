@@ -9,6 +9,8 @@ import android.content.ClipData;
 import android.content.Intent;
 import android.content.res.Configuration;
 import android.database.Cursor;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
@@ -16,12 +18,16 @@ import android.net.Uri;
 import android.os.Bundle;
 import android.provider.DocumentsContract;
 import android.provider.OpenableColumns;
+import android.text.TextUtils;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.WindowManager;
+import android.widget.AdapterView;
+import android.widget.ArrayAdapter;
 import android.widget.Button;
 import android.widget.EditText;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ProgressBar;
 import android.widget.RadioButton;
@@ -29,14 +35,17 @@ import android.widget.RadioGroup;
 import android.widget.ScrollView;
 import android.widget.SeekBar;
 import android.widget.Spinner;
-import android.widget.ArrayAdapter;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import java.io.InputStream;
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -46,16 +55,52 @@ import java.util.concurrent.atomic.AtomicBoolean;
 public final class MainActivity extends Activity {
     private static final int REQUEST_PDFS = 101;
     private static final int REQUEST_FOLDER = 102;
+    private static final int REQUEST_IMAGES = 103;
+    private static final int REQUEST_PDF_FILE = 104;
+
+    private static final int MODE_PDF = 0;
+    private static final int MODE_IMAGE = 1;
+    private static final int SORT_NAME = 0;
+    private static final int SORT_DATE = 1;
+
     private static final int ACCENT = Color.rgb(10, 128, 124);
     private static final int BACKGROUND = Color.rgb(244, 247, 251);
     private static final int DARK = Color.rgb(30, 43, 53);
     private static final int MUTED = Color.rgb(92, 106, 118);
 
+    /** One picked image; the order of the list is the page order. */
+    private static final class ImageItem {
+        final Uri uri;
+        final String name;
+        final long modified;
+        ImageItem(Uri uri, String name, long modified) {
+            this.uri = uri;
+            this.name = name;
+            this.modified = modified;
+        }
+    }
+
+    private int mode = MODE_PDF;
+
     private final List<PdfConversionEngine.InputPdf> selected = new ArrayList<>();
+    private Uri outputTree;
+
+    private final List<ImageItem> images = new ArrayList<>();
+    private final Map<String, Bitmap> thumbs = new HashMap<>();
+    private final Set<String> thumbLoading = new HashSet<>();
+    private final Set<String> thumbFailed = new HashSet<>();
+    private Uri outputPdf;
+    private String lastAutoName = "";
+
     private final ExecutorService executor = Executors.newSingleThreadExecutor();
     private AtomicBoolean cancelFlag = new AtomicBoolean();
-    private Uri outputTree;
     private boolean converting = false;
+
+    private TextView subtitleView;
+    private Button modePdfButton;
+    private Button modeImageButton;
+    private LinearLayout pdfPanel;
+    private LinearLayout imagePanel;
 
     private TextView selectedText;
     private TextView folderText;
@@ -77,6 +122,29 @@ public final class MainActivity extends Activity {
     private EditText pagesEdit;
     private ProgressBar progressBar;
 
+    private Button imageAddButton;
+    private Button imageClearButton;
+    private Button imageSortNameButton;
+    private Button imageSortDateButton;
+    private LinearLayout imageListBox;
+    private TextView imageCountText;
+    private Button imageSaveButton;
+    private TextView imageSaveText;
+    private EditText pdfNameEdit;
+    private Spinner imagePageSpinner;
+    private LinearLayout imageFitBox;
+    private RadioGroup imageFitGroup;
+    private RadioButton imageFitButton;
+    private RadioButton imageFillButton;
+    private LinearLayout imageMarginBox;
+    private Spinner imageMarginSpinner;
+    private Spinner imageDpiSpinner;
+    private Button imageConvertButton;
+    private Button imageCancelButton;
+    private ProgressBar imageProgressBar;
+    private TextView imageProgressText;
+    private TextView imageResultText;
+
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
         PDFBoxResourceLoader.init(getApplicationContext());
@@ -87,8 +155,11 @@ public final class MainActivity extends Activity {
                 View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);
         buildUi();
         if (state != null) restoreState(state);
+        setMode(mode);
         refreshSelected();
         refreshFolder();
+        refreshImageList();
+        refreshPdfTarget();
         refreshEnabled();
     }
 
@@ -116,29 +187,70 @@ public final class MainActivity extends Activity {
             scroll.requestApplyInsets();
         }
 
-        TextView emblem = label("▣  LOCAL PDF TOOL", 12, ACCENT, true);
-        emblem.setText("2bornot");
-        body.addView(emblem);
-        TextView title = label(L10n.t("PDF → 이미지","PDF → Image"), 31, DARK, true);
-        title.setText("Just PDF to Image");
-        LinearLayout.LayoutParams titleLp = space(-1, -2, 8, 0);
-        body.addView(title, titleLp);
-        TextView subtitle = label(L10n.t("PDF를 PNG · JPG로 변환하세요.\n광고 없이, 인터넷 없이, 휴대폰 안에서만.","Convert PDF to PNG or JPG.\\nNo ads. No internet. On-device only."), 14, MUTED, false);
-        subtitle.setLineSpacing(dp(3), 1f);
-        body.addView(subtitle, space(-1, -2, 3, 20));
+        body.addView(label("2bornot", 12, ACCENT, true));
+        body.addView(label("Just PDF & Image", 31, DARK, true), space(-1, -2, 8, 0));
+        subtitleView = label("", 14, MUTED, false);
+        subtitleView.setLineSpacing(dp(3), 1f);
+        body.addView(subtitleView, space(-1, -2, 3, 16));
 
+        LinearLayout switcher = row();
+        modePdfButton = action(L10n.t("PDF → 이미지", "PDF → Image"), true);
+        modeImageButton = action(L10n.t("이미지 → PDF", "Image → PDF"), false);
+        switcher.addView(modePdfButton, weighted(46, 0));
+        switcher.addView(modeImageButton, weighted(46, 8));
+        modePdfButton.setOnClickListener(v -> { if (!converting) setMode(MODE_PDF); });
+        modeImageButton.setOnClickListener(v -> { if (!converting) setMode(MODE_IMAGE); });
+        body.addView(switcher, space(-1, -2, 0, 18));
+
+        pdfPanel = new LinearLayout(this);
+        pdfPanel.setOrientation(LinearLayout.VERTICAL);
+        body.addView(pdfPanel, new LinearLayout.LayoutParams(-1, -2));
+        buildPdfPanel(pdfPanel);
+
+        imagePanel = new LinearLayout(this);
+        imagePanel.setOrientation(LinearLayout.VERTICAL);
+        body.addView(imagePanel, new LinearLayout.LayoutParams(-1, -2));
+        buildImagePanel(imagePanel);
+
+        TextView footer = label(L10n.t("100% 오프라인 · 저장소 전체 접근 권한 불필요 · 광고/추적 없음\n버전 1.4.0",
+                "100% offline · No broad storage access · No ads or tracking\nVersion 1.4.0"), 12, MUTED, false);
+        footer.setGravity(Gravity.CENTER);
+        footer.setLineSpacing(dp(4), 1f);
+        body.addView(footer, space(-1, -2, 0, 8));
+        TextView policy = label(L10n.t("개인정보 안내", "Privacy notice"), 12, ACCENT, false);
+        policy.setGravity(Gravity.CENTER);
+        policy.setPadding(0, dp(12), 0, dp(12));
+        policy.setOnClickListener(v -> new AlertDialog.Builder(this)
+                .setTitle(L10n.t("개인정보 안내", "Privacy notice"))
+                .setMessage(L10n.t("이 앱은 광고, 분석 도구, 인터넷 연결을 사용하지 않습니다. ",
+                                "This app uses no ads, analytics or internet connection. ")
+                        + L10n.t("PDF 원본과 변환된 이미지·PDF는 사용자가 선택한 파일과 폴더에서 ",
+                                "Your PDFs and images are processed only on the device in files and folders you choose. ")
+                        + L10n.t("기기 내부에서만 처리되며 개발자 서버로 전송하지 않습니다. ",
+                                "Files are never uploaded to developer servers. ")
+                        + L10n.t("사용자 개인정보나 파일 내용을 수집하거나 공유하지 않습니다. ",
+                                "We do not collect or share personal data or file contents. ")
+                        + L10n.t("앱 사용에 필요한 파일 접근은 Android 문서 선택기를 통해 ",
+                                "File access is limited to files and folders selected through the Android file picker. ")
+                        + L10n.t("사용자가 선택한 항목에 한정됩니다.", ""))
+                .setPositiveButton(L10n.t("확인", "OK"), null)
+                .show());
+        body.addView(policy);
+    }
+
+    private void buildPdfPanel(LinearLayout body) {
         LinearLayout filesCard = card();
         body.addView(filesCard, space(-1, -2, 0, 14));
-        filesCard.addView(label(L10n.t("01   PDF 문서","01   PDF documents"), 17, DARK, true));
-        filesCard.addView(label(L10n.t("여러 PDF를 한 번에 선택할 수 있습니다.","Select multiple PDFs at once."), 13, MUTED, false),
+        filesCard.addView(label(L10n.t("01   PDF 문서", "01   PDF documents"), 17, DARK, true));
+        filesCard.addView(label(L10n.t("여러 PDF를 한 번에 선택할 수 있습니다.", "Select multiple PDFs at once."), 13, MUTED, false),
                 space(-1, -2, 0, 10));
         LinearLayout fileButtons = row();
-        selectButton = action(L10n.t("PDF 추가","Add PDFs"), true);
-        clearButton = action(L10n.t("목록 비우기","Clear list"), false);
-        fileButtons.addView(selectButton, new LinearLayout.LayoutParams(0, dp(47), 1.0f));
-        fileButtons.addView(clearButton, space(dp(112), dp(47), 8, 0));
+        selectButton = action(L10n.t("PDF 추가", "Add PDFs"), true);
+        clearButton = action(L10n.t("목록 비우기", "Clear list"), false);
+        fileButtons.addView(selectButton, weighted(47, 0));
+        fileButtons.addView(clearButton, weighted(47, 8));
         filesCard.addView(fileButtons);
-        selectedText = label(L10n.t("선택한 PDF 없음","No PDFs selected"), 13, MUTED, false);
+        selectedText = label(L10n.t("선택한 PDF 없음", "No PDFs selected"), 13, MUTED, false);
         selectedText.setLineSpacing(dp(3), 1.0f);
         filesCard.addView(selectedText, space(-1, -2, 0, 12));
         selectButton.setOnClickListener(v -> pickPdfs());
@@ -146,32 +258,32 @@ public final class MainActivity extends Activity {
 
         LinearLayout saveCard = card();
         body.addView(saveCard, space(-1, -2, 0, 14));
-        saveCard.addView(label(L10n.t("02   저장 폴더","02   Output folder"), 17, DARK, true));
-        saveCard.addView(label(L10n.t("변환된 이미지를 저장할 위치를 지정하세요.","Choose where to save converted images."), 13, MUTED, false),
+        saveCard.addView(label(L10n.t("02   저장 폴더", "02   Output folder"), 17, DARK, true));
+        saveCard.addView(label(L10n.t("변환된 이미지를 저장할 위치를 지정하세요.", "Choose where to save converted images."), 13, MUTED, false),
                 space(-1, -2, 0, 12));
-        folderButton = action(L10n.t("저장 폴더 선택","Choose output folder"), false);
+        folderButton = action(L10n.t("저장 폴더 선택", "Choose output folder"), false);
         saveCard.addView(folderButton, new LinearLayout.LayoutParams(-1, dp(47)));
-        folderText = label(L10n.t("저장 폴더가 지정되지 않았습니다.","No output folder selected."), 13, MUTED, false);
+        folderText = label(L10n.t("저장 폴더가 지정되지 않았습니다.", "No output folder selected."), 13, MUTED, false);
         saveCard.addView(folderText, space(-1, -2, 0, 11));
         folderButton.setOnClickListener(v -> pickFolder());
 
         LinearLayout optionsCard = card();
         body.addView(optionsCard, space(-1, -2, 0, 14));
-        optionsCard.addView(label(L10n.t("03   출력 설정","03   Output settings"), 17, DARK, true));
-        optionsCard.addView(label(L10n.t("이미지 형식","Image format"), 14, DARK, true), space(-1, -2, 0, 13));
+        optionsCard.addView(label(L10n.t("03   출력 설정", "03   Output settings"), 17, DARK, true));
+        optionsCard.addView(label(L10n.t("이미지 형식", "Image format"), 14, DARK, true), space(-1, -2, 0, 13));
         formatGroup = new RadioGroup(this);
         formatGroup.setOrientation(RadioGroup.VERTICAL);
         RadioButton pngButton = new RadioButton(this);
         pngButton.setId(View.generateViewId());
-        pngButton.setText(L10n.t("PNG · 무손실","PNG · Lossless"));
+        pngButton.setText(L10n.t("PNG · 무손실", "PNG · Lossless"));
         pngButton.setTextSize(14);
         jpgButton = new RadioButton(this);
         jpgButton.setId(View.generateViewId());
-        jpgButton.setText(L10n.t("JPG · 용량 절약","JPG · Smaller files"));
+        jpgButton.setText(L10n.t("JPG · 용량 절약", "JPG · Smaller files"));
         jpgButton.setTextSize(14);
         rawJpegButton = new RadioButton(this);
         rawJpegButton.setId(View.generateViewId());
-        rawJpegButton.setText(L10n.t("원본 JPEG 추출 · 재압축 없음","Extract embedded JPEG · No re-encoding"));
+        rawJpegButton.setText(L10n.t("원본 JPEG 추출 · 재압축 없음", "Extract embedded JPEG · No re-encoding"));
         rawJpegButton.setTextSize(14);
         formatGroup.addView(pngButton, new RadioGroup.LayoutParams(-1, -2));
         formatGroup.addView(jpgButton, new RadioGroup.LayoutParams(-1, -2));
@@ -181,7 +293,7 @@ public final class MainActivity extends Activity {
 
         jpgOptions = new LinearLayout(this);
         jpgOptions.setOrientation(LinearLayout.VERTICAL);
-        qualityText = label(L10n.t("JPG 품질: 95%","JPG quality: 95%"), 13, MUTED, false);
+        qualityText = label(L10n.t("JPG 품질: 95%", "JPG quality: 95%"), 13, MUTED, false);
         jpgOptions.addView(qualityText);
         qualitySlider = new SeekBar(this);
         qualitySlider.setMax(30);  // 70-100
@@ -191,7 +303,7 @@ public final class MainActivity extends Activity {
         optionsCard.addView(jpgOptions, space(-1, -2, 0, 7));
         qualitySlider.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
             @Override public void onProgressChanged(SeekBar seekBar, int progress, boolean fromUser) {
-                qualityText.setText(L10n.t("JPG 품질: ","JPG quality: ") + (70 + progress) + "%");
+                qualityText.setText(L10n.t("JPG 품질: ", "JPG quality: ") + (70 + progress) + "%");
             }
             @Override public void onStartTrackingTouch(SeekBar seekBar) { }
             @Override public void onStopTrackingTouch(SeekBar seekBar) { }
@@ -202,41 +314,45 @@ public final class MainActivity extends Activity {
             dpiLabel.setVisibility(renderMode ? View.VISIBLE : View.GONE);
             dpiSpinner.setVisibility(renderMode ? View.VISIBLE : View.GONE);
         });
-        optionsCard.addView(label(L10n.t("원본 추출은 PDF에 내장된 JPEG만 대상으로 합니다. 글자·주석·도형을 이미지화하려면 PNG/JPG 변환을 선택하세요.","Extraction saves only JPEGs embedded in the PDF. For text, annotations and vector graphics, choose PNG/JPG rendering."),
+        optionsCard.addView(label(L10n.t("원본 추출은 PDF에 내장된 JPEG만 대상으로 합니다. 글자·주석·도형을 이미지화하려면 PNG/JPG 변환을 선택하세요.",
+                        "Extraction saves only JPEGs embedded in the PDF. For text, annotations and vector graphics, choose PNG/JPG rendering."),
                 12, MUTED, false), space(-1, -2, 0, 10));
-        dpiLabel = label(L10n.t("해상도","Resolution"), 14, DARK, true);
+        dpiLabel = label(L10n.t("해상도", "Resolution"), 14, DARK, true);
         optionsCard.addView(dpiLabel, space(-1, -2, 0, 16));
         dpiSpinner = new Spinner(this);
-        String[] dpiItems = {L10n.t("150 DPI · 빠른 변환","150 DPI · Fast"), L10n.t("200 DPI · 기본 추천","200 DPI · Recommended"), L10n.t("300 DPI · 고화질","300 DPI · High quality")};
+        String[] dpiItems = {L10n.t("150 DPI · 빠른 변환", "150 DPI · Fast"),
+                L10n.t("200 DPI · 기본 추천", "200 DPI · Recommended"),
+                L10n.t("300 DPI · 고화질", "300 DPI · High quality")};
         ArrayAdapter<String> adapter = new ArrayAdapter<>(this,
                 android.R.layout.simple_spinner_dropdown_item, dpiItems);
         dpiSpinner.setAdapter(adapter);
         dpiSpinner.setSelection(1);
         optionsCard.addView(dpiSpinner, new LinearLayout.LayoutParams(-1, dp(48)));
-        optionsCard.addView(label(L10n.t("페이지 범위 (선택 사항)","Page range (optional)"), 14, DARK, true), space(-1, -2, 0, 13));
+        optionsCard.addView(label(L10n.t("페이지 범위 (선택 사항)", "Page range (optional)"), 14, DARK, true), space(-1, -2, 0, 13));
         pagesEdit = new EditText(this);
         pagesEdit.setSingleLine(true);
         pagesEdit.setTextSize(15);
-        pagesEdit.setHint(L10n.t("비우면 전체 · 예: 1,3-5","Blank = all pages · e.g. 1,3-5"));
+        pagesEdit.setHint(L10n.t("비우면 전체 · 예: 1,3-5", "Blank = all pages · e.g. 1,3-5"));
         pagesEdit.setPadding(dp(12), dp(5), dp(12), dp(5));
         pagesEdit.setBackground(round(Color.rgb(247, 249, 251), 10, Color.rgb(214, 223, 229)));
         optionsCard.addView(pagesEdit, new LinearLayout.LayoutParams(-1, dp(48)));
-        optionsCard.addView(label(L10n.t("이미지가 여러 장이면 PDF별 하위 폴더에 저장합니다. 원본 추출은 DPI/JPG 품질과 무관합니다.","Multi-image results go into a folder per PDF. Original extraction ignores DPI and JPG quality."),
+        optionsCard.addView(label(L10n.t("이미지가 여러 장이면 PDF별 하위 폴더에 저장합니다. 원본 추출은 DPI/JPG 품질과 무관합니다.",
+                        "Multi-image results go into a folder per PDF. Original extraction ignores DPI and JPG quality."),
                 12, MUTED, false), space(-1, -2, 0, 12));
 
         LinearLayout runCard = card();
         body.addView(runCard, space(-1, -2, 0, 14));
-        runCard.addView(label(L10n.t("04   변환 실행","04   Convert"), 17, DARK, true));
-        convertButton = action(L10n.t("이미지로 변환하기","Convert to images"), true);
+        runCard.addView(label(L10n.t("04   변환 실행", "04   Convert"), 17, DARK, true));
+        convertButton = action(L10n.t("이미지로 변환하기", "Convert to images"), true);
         runCard.addView(convertButton, space(-1, dp(52), 0, 14));
-        cancelButton = action(L10n.t("진행 중 취소","Cancel conversion"), false);
+        cancelButton = action(L10n.t("진행 중 취소", "Cancel conversion"), false);
         cancelButton.setVisibility(View.GONE);
         runCard.addView(cancelButton, space(-1, dp(44), 0, 8));
         progressBar = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
         progressBar.setMax(1000);
         progressBar.setProgress(0);
         runCard.addView(progressBar, space(-1, dp(8), 0, 14));
-        progressText = label(L10n.t("대기 중","Ready"), 13, MUTED, false);
+        progressText = label(L10n.t("대기 중", "Ready"), 13, MUTED, false);
         runCard.addView(progressText, space(-1, -2, 0, 9));
         resultText = label("", 13, DARK, false);
         resultText.setLineSpacing(dp(3), 1.0f);
@@ -244,28 +360,172 @@ public final class MainActivity extends Activity {
         convertButton.setOnClickListener(v -> startConversion());
         cancelButton.setOnClickListener(v -> {
             cancelFlag.set(true);
-            progressText.setText(L10n.t("취소 요청 중 · 현재 작업을 정리하고 있습니다…","Cancelling · Finishing the current operation…"));
+            progressText.setText(L10n.t("취소 요청 중 · 현재 작업을 정리하고 있습니다…",
+                    "Cancelling · Finishing the current operation…"));
             cancelButton.setEnabled(false);
         });
+    }
 
-        TextView footer = label(L10n.t("100% 오프라인 · 저장소 전체 접근 권한 불필요 · 광고/추적 없음\n버전 1.3.1","100% offline · No broad storage access · No ads or tracking\nVersion 1.3.1"), 12, MUTED, false);
-        footer.setGravity(Gravity.CENTER);
-        footer.setLineSpacing(dp(4), 1f);
-        body.addView(footer, space(-1, -2, 0, 8));
-        TextView policy = label(L10n.t("개인정보 안내","Privacy notice"), 12, ACCENT, false);
-        policy.setGravity(Gravity.CENTER);
-        policy.setPadding(0, dp(12), 0, dp(12));
-        policy.setOnClickListener(v -> new AlertDialog.Builder(this)
-                .setTitle(L10n.t("개인정보 안내","Privacy notice"))
-                .setMessage(L10n.t("이 앱은 광고, 분석 도구, 인터넷 연결을 사용하지 않습니다. ","This app uses no ads, analytics or internet connection. ")
-                        + L10n.t("PDF 원본과 변환된 이미지는 사용자가 선택한 파일과 폴더에서 ","Your PDFs and images are processed only on the device in files and folders you choose. ")
-                        + L10n.t("기기 내부에서만 처리되며 개발자 서버로 전송하지 않습니다. ","Files are never uploaded to developer servers. ")
-                        + L10n.t("사용자 개인정보나 파일 내용을 수집하거나 공유하지 않습니다. ","We do not collect or share personal data or file contents. ")
-                        + L10n.t("앱 사용에 필요한 파일 접근은 Android 문서 선택기를 통해 ","File access is limited to files and folders selected through the Android file picker. ")
-                        + L10n.t("사용자가 선택한 항목에 한정됩니다.",""))
-                .setPositiveButton(L10n.t("확인","OK"), null)
-                .show());
-        body.addView(policy);
+    private void buildImagePanel(LinearLayout body) {
+        LinearLayout filesCard = card();
+        body.addView(filesCard, space(-1, -2, 0, 14));
+        filesCard.addView(label(L10n.t("01   이미지", "01   Images"), 17, DARK, true));
+        filesCard.addView(label(L10n.t("위에서부터 차례로 PDF 페이지가 됩니다. 화살표로 순서를 바꾸세요.",
+                        "Images become PDF pages from top to bottom. Use the arrows to reorder."),
+                13, MUTED, false), space(-1, -2, 0, 10));
+        LinearLayout fileButtons = row();
+        imageAddButton = action(L10n.t("이미지 추가", "Add images"), true);
+        imageClearButton = action(L10n.t("목록 비우기", "Clear list"), false);
+        fileButtons.addView(imageAddButton, weighted(47, 0));
+        fileButtons.addView(imageClearButton, weighted(47, 8));
+        filesCard.addView(fileButtons);
+        LinearLayout sortRow = row();
+        imageSortNameButton = action(L10n.t("파일명 순", "By name"), false);
+        imageSortDateButton = action(L10n.t("촬영·수정 순", "By date"), false);
+        sortRow.addView(imageSortNameButton, weighted(40, 0));
+        sortRow.addView(imageSortDateButton, weighted(40, 8));
+        filesCard.addView(sortRow, space(-1, -2, 0, 10));
+        imageCountText = label(L10n.t("선택한 이미지 없음", "No images selected"), 13, MUTED, false);
+        filesCard.addView(imageCountText, space(-1, -2, 0, 12));
+        imageListBox = new LinearLayout(this);
+        imageListBox.setOrientation(LinearLayout.VERTICAL);
+        filesCard.addView(imageListBox, new LinearLayout.LayoutParams(-1, -2));
+        imageAddButton.setOnClickListener(v -> pickImages());
+        imageClearButton.setOnClickListener(v -> {
+            images.clear();
+            refreshImageList();
+        });
+        imageSortNameButton.setOnClickListener(v -> sortImages(SORT_NAME));
+        imageSortDateButton.setOnClickListener(v -> sortImages(SORT_DATE));
+
+        LinearLayout saveCard = card();
+        body.addView(saveCard, space(-1, -2, 0, 14));
+        saveCard.addView(label(L10n.t("02   저장 파일", "02   Output file"), 17, DARK, true));
+        saveCard.addView(label(L10n.t("PDF 파일 이름과 저장 위치를 정하세요.", "Choose the PDF file name and where to save it."),
+                13, MUTED, false), space(-1, -2, 0, 12));
+        pdfNameEdit = new EditText(this);
+        pdfNameEdit.setSingleLine(true);
+        pdfNameEdit.setTextSize(15);
+        pdfNameEdit.setHint(L10n.t("예: 인보이스_2026-12.pdf", "e.g. invoices_2026-12.pdf"));
+        pdfNameEdit.setPadding(dp(12), dp(5), dp(12), dp(5));
+        pdfNameEdit.setBackground(round(Color.rgb(247, 249, 251), 10, Color.rgb(214, 223, 229)));
+        saveCard.addView(pdfNameEdit, new LinearLayout.LayoutParams(-1, dp(48)));
+        imageSaveButton = action(L10n.t("저장 위치 선택", "Choose save location"), false);
+        saveCard.addView(imageSaveButton, space(-1, dp(47), 0, 10));
+        imageSaveText = label(L10n.t("저장 위치가 지정되지 않았습니다.", "No save location selected."), 13, MUTED, false);
+        saveCard.addView(imageSaveText, space(-1, -2, 0, 11));
+        imageSaveButton.setOnClickListener(v -> pickPdfFile());
+
+        LinearLayout optionsCard = card();
+        body.addView(optionsCard, space(-1, -2, 0, 14));
+        optionsCard.addView(label(L10n.t("03   페이지 설정", "03   Page settings"), 17, DARK, true));
+        optionsCard.addView(label(L10n.t("용지 크기", "Paper size"), 14, DARK, true), space(-1, -2, 0, 13));
+        imagePageSpinner = new Spinner(this);
+        String[] pageItems = {L10n.t("A4 · 210 × 297 mm", "A4 · 210 × 297 mm"),
+                L10n.t("Letter · 216 × 279 mm", "Letter · 216 × 279 mm"),
+                L10n.t("이미지에 맞춤", "Fit to image")};
+        imagePageSpinner.setAdapter(new ArrayAdapter<>(this,
+                android.R.layout.simple_spinner_dropdown_item, pageItems));
+        imagePageSpinner.setSelection(0);
+        optionsCard.addView(imagePageSpinner, new LinearLayout.LayoutParams(-1, dp(48)));
+
+        imageFitBox = new LinearLayout(this);
+        imageFitBox.setOrientation(LinearLayout.VERTICAL);
+        imageFitBox.addView(label(L10n.t("배치", "Placement"), 14, DARK, true), space(-1, -2, 0, 13));
+        imageFitGroup = new RadioGroup(this);
+        imageFitGroup.setOrientation(RadioGroup.VERTICAL);
+        imageFitButton = new RadioButton(this);
+        imageFitButton.setId(View.generateViewId());
+        imageFitButton.setText(L10n.t("맞춤 · 잘리지 않게 (여백 생김)", "Fit · Nothing cropped (may leave margins)"));
+        imageFitButton.setTextSize(14);
+        imageFillButton = new RadioButton(this);
+        imageFillButton.setId(View.generateViewId());
+        imageFillButton.setText(L10n.t("채움 · 페이지를 꽉 채움 (가장자리 잘림)", "Fill · Covers the page (edges cropped)"));
+        imageFillButton.setTextSize(14);
+        imageFitGroup.addView(imageFitButton, new RadioGroup.LayoutParams(-1, -2));
+        imageFitGroup.addView(imageFillButton, new RadioGroup.LayoutParams(-1, -2));
+        imageFitButton.setChecked(true);
+        imageFitBox.addView(imageFitGroup);
+        optionsCard.addView(imageFitBox);
+
+        imageMarginBox = new LinearLayout(this);
+        imageMarginBox.setOrientation(LinearLayout.VERTICAL);
+        imageMarginBox.addView(label(L10n.t("여백", "Margin"), 14, DARK, true), space(-1, -2, 0, 13));
+        imageMarginSpinner = new Spinner(this);
+        String[] marginItems = {L10n.t("없음", "None"), L10n.t("보통 · 5 mm", "Normal · 5 mm"),
+                L10n.t("넓게 · 10 mm", "Wide · 10 mm")};
+        imageMarginSpinner.setAdapter(new ArrayAdapter<>(this,
+                android.R.layout.simple_spinner_dropdown_item, marginItems));
+        imageMarginSpinner.setSelection(0);
+        imageMarginBox.addView(imageMarginSpinner, new LinearLayout.LayoutParams(-1, dp(48)));
+        optionsCard.addView(imageMarginBox);
+
+        optionsCard.addView(label(L10n.t("해상도", "Resolution"), 14, DARK, true), space(-1, -2, 0, 13));
+        imageDpiSpinner = new Spinner(this);
+        String[] imageDpiItems = {L10n.t("150 DPI · 작은 파일", "150 DPI · Smaller file"),
+                L10n.t("200 DPI · 기본 추천", "200 DPI · Recommended"),
+                L10n.t("300 DPI · 인쇄용", "300 DPI · For printing")};
+        imageDpiSpinner.setAdapter(new ArrayAdapter<>(this,
+                android.R.layout.simple_spinner_dropdown_item, imageDpiItems));
+        imageDpiSpinner.setSelection(1);
+        optionsCard.addView(imageDpiSpinner, new LinearLayout.LayoutParams(-1, dp(48)));
+        optionsCard.addView(label(L10n.t("해상도는 원본을 키우지 않고 줄이기만 합니다. 낮추면 파일이 작아집니다.",
+                        "Resolution only ever shrinks the original. Lowering it makes the file smaller."),
+                12, MUTED, false), space(-1, -2, 0, 10));
+        imagePageSpinner.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
+            @Override public void onItemSelected(AdapterView<?> parent, View view, int position, long id) {
+                boolean fitToImage = position == ImageToPdfEngine.Options.PAGE_IMAGE;
+                imageFitBox.setVisibility(fitToImage ? View.GONE : View.VISIBLE);
+                imageMarginBox.setVisibility(fitToImage ? View.GONE : View.VISIBLE);
+            }
+            @Override public void onNothingSelected(AdapterView<?> parent) { }
+        });
+
+        LinearLayout runCard = card();
+        body.addView(runCard, space(-1, -2, 0, 14));
+        runCard.addView(label(L10n.t("04   PDF 만들기", "04   Create PDF"), 17, DARK, true));
+        imageConvertButton = action(L10n.t("PDF로 만들기", "Create PDF"), true);
+        runCard.addView(imageConvertButton, space(-1, dp(52), 0, 14));
+        imageCancelButton = action(L10n.t("진행 중 취소", "Cancel conversion"), false);
+        imageCancelButton.setVisibility(View.GONE);
+        runCard.addView(imageCancelButton, space(-1, dp(44), 0, 8));
+        imageProgressBar = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
+        imageProgressBar.setMax(1000);
+        imageProgressBar.setProgress(0);
+        runCard.addView(imageProgressBar, space(-1, dp(8), 0, 14));
+        imageProgressText = label(L10n.t("대기 중", "Ready"), 13, MUTED, false);
+        runCard.addView(imageProgressText, space(-1, -2, 0, 9));
+        imageResultText = label("", 13, DARK, false);
+        imageResultText.setLineSpacing(dp(3), 1.0f);
+        runCard.addView(imageResultText);
+        imageConvertButton.setOnClickListener(v -> startImageConversion());
+        imageCancelButton.setOnClickListener(v -> {
+            cancelFlag.set(true);
+            imageProgressText.setText(L10n.t("취소 요청 중 · 현재 작업을 정리하고 있습니다…",
+                    "Cancelling · Finishing the current operation…"));
+            imageCancelButton.setEnabled(false);
+        });
+    }
+
+    private void setMode(int next) {
+        mode = next;
+        boolean pdf = next == MODE_PDF;
+        pdfPanel.setVisibility(pdf ? View.VISIBLE : View.GONE);
+        imagePanel.setVisibility(pdf ? View.GONE : View.VISIBLE);
+        styleSegment(modePdfButton, pdf);
+        styleSegment(modeImageButton, !pdf);
+        subtitleView.setText(pdf
+                ? L10n.t("PDF를 PNG · JPG로 변환하세요.\n광고 없이, 인터넷 없이, 휴대폰 안에서만.",
+                         "Convert PDF to PNG or JPG.\nNo ads. No internet. On-device only.")
+                : L10n.t("사진을 PDF 한 부로 묶으세요.\n순서대로, 잘리지 않게, 광고 없이.",
+                         "Turn photos into one PDF.\nIn order, nothing cropped, no ads."));
+        refreshEnabled();
+    }
+
+    private void styleSegment(Button button, boolean active) {
+        button.setTextColor(active ? Color.WHITE : ACCENT);
+        button.setBackground(round(active ? ACCENT : Color.rgb(236, 248, 247), 11,
+                active ? ACCENT : Color.rgb(195, 226, 224)));
     }
 
     private void pickPdfs() {
@@ -286,6 +546,32 @@ public final class MainActivity extends Activity {
         startActivityForResult(intent, REQUEST_FOLDER);
     }
 
+    private void pickImages() {
+        Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+        intent.addCategory(Intent.CATEGORY_OPENABLE);
+        intent.setType("image/*");
+        intent.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
+        intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION
+                | Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
+        startActivityForResult(intent, REQUEST_IMAGES);
+    }
+
+    private void pickPdfFile() {
+        Intent intent = new Intent(Intent.ACTION_CREATE_DOCUMENT);
+        intent.addCategory(Intent.CATEGORY_OPENABLE);
+        intent.setType("application/pdf");
+        intent.putExtra(Intent.EXTRA_TITLE, suggestedPdfName());
+        startActivityForResult(intent, REQUEST_PDF_FILE);
+    }
+
+    private String suggestedPdfName() {
+        String typed = pdfNameEdit == null ? "" : pdfNameEdit.getText().toString().trim();
+        String fallback = images.isEmpty()
+                ? L10n.t("문서", "Document")
+                : ImageToPdfEngine.cleanImageBaseName(images.get(0).name);
+        return ImageToPdfEngine.pdfFileName(typed, fallback);
+    }
+
     @Override protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
         if (resultCode != RESULT_OK || data == null) return;
@@ -301,7 +587,7 @@ public final class MainActivity extends Activity {
             } else if (data.getData() != null) {
                 if (addPdf(data.getData(), prior)) added++;
             }
-            if (added == 0) toast(L10n.t("새로 추가한 PDF가 없습니다.","No new PDFs were added."));
+            if (added == 0) toast(L10n.t("새로 추가한 PDF가 없습니다.", "No new PDFs were added."));
             refreshSelected();
         } else if (requestCode == REQUEST_FOLDER && data.getData() != null) {
             Uri uri = data.getData();
@@ -312,9 +598,27 @@ public final class MainActivity extends Activity {
                 refreshFolder();
             } catch (SecurityException ex) {
                 outputTree = null;
-                toast(L10n.t("폴더 쓰기 권한을 부여하지 못했습니다. 다시 선택하세요.","Could not grant folder write access. Please choose again."));
+                toast(L10n.t("폴더 쓰기 권한을 부여하지 못했습니다. 다시 선택하세요.",
+                        "Could not grant folder write access. Please choose again."));
                 refreshFolder();
             }
+        } else if (requestCode == REQUEST_IMAGES) {
+            Set<String> prior = new HashSet<>();
+            for (ImageItem item : images) prior.add(item.uri.toString());
+            ClipData items = data.getClipData();
+            int added = 0;
+            if (items != null) {
+                for (int i = 0; i < items.getItemCount(); i++) {
+                    if (addImage(items.getItemAt(i).getUri(), prior)) added++;
+                }
+            } else if (data.getData() != null) {
+                if (addImage(data.getData(), prior)) added++;
+            }
+            if (added == 0) toast(L10n.t("새로 추가한 이미지가 없습니다.", "No new images were added."));
+            refreshImageList();
+        } else if (requestCode == REQUEST_PDF_FILE && data.getData() != null) {
+            outputPdf = data.getData();
+            refreshPdfTarget();
         }
         refreshEnabled();
     }
@@ -331,6 +635,26 @@ public final class MainActivity extends Activity {
         return true;
     }
 
+    private boolean addImage(Uri uri, Set<String> existing) {
+        if (uri == null || !existing.add(uri.toString())) return false;
+        try {
+            getContentResolver().takePersistableUriPermission(uri,
+                    Intent.FLAG_GRANT_READ_URI_PERMISSION);
+        } catch (SecurityException ignored) {
+            // URI is still readable for the current session on many providers.
+        }
+        images.add(new ImageItem(uri, displayName(uri), lastModified(uri)));
+        return true;
+    }
+
+    private long lastModified(Uri uri) {
+        try (Cursor cursor = getContentResolver().query(uri,
+                new String[]{DocumentsContract.Document.COLUMN_LAST_MODIFIED}, null, null, null)) {
+            if (cursor != null && cursor.moveToFirst() && !cursor.isNull(0)) return cursor.getLong(0);
+        } catch (Exception ignored) { }
+        return 0L;
+    }
+
     private String displayName(Uri uri) {
         try (Cursor cursor = getContentResolver().query(uri,
                 new String[]{OpenableColumns.DISPLAY_NAME}, null, null, null)) {
@@ -340,23 +664,29 @@ public final class MainActivity extends Activity {
             }
         } catch (Exception ignored) { }
         String fallback = uri.getLastPathSegment();
-        return fallback == null ? L10n.t("문서.pdf","document.pdf") : fallback;
+        return fallback == null ? L10n.t("문서.pdf", "document.pdf") : fallback;
     }
 
     private void refreshSelected() {
-        if (selected.isEmpty()) { selectedText.setText(L10n.t("선택한 PDF가 없습니다.","No PDFs selected.")); return; }
+        if (selected.isEmpty()) {
+            selectedText.setText(L10n.t("선택한 PDF가 없습니다.", "No PDFs selected."));
+            return;
+        }
         StringBuilder sb = new StringBuilder();
-        sb.append(L10n.t("선택한 PDF ","Selected PDFs: ")).append(selected.size()).append(L10n.t("개",""));
+        sb.append(L10n.t("선택한 PDF ", "Selected PDFs: ")).append(selected.size()).append(L10n.t("개", ""));
         for (int i = 0; i < Math.min(12, selected.size()); i++) {
             sb.append("\n").append(i + 1).append(". ").append(selected.get(i).name);
         }
-        if (selected.size() > 12) sb.append(L10n.t("\n… 외 ","\n… plus ")).append(selected.size() - 12).append(L10n.t("개",""));
+        if (selected.size() > 12) {
+            sb.append(L10n.t("\n… 외 ", "\n… plus ")).append(selected.size() - 12).append(L10n.t("개", ""));
+        }
         selectedText.setText(sb.toString());
     }
 
     private void refreshFolder() {
         if (outputTree == null) {
-            folderText.setText(L10n.t("저장 폴더가 지정되지 않았습니다.","No output folder selected.")); return;
+            folderText.setText(L10n.t("저장 폴더가 지정되지 않았습니다.", "No output folder selected."));
+            return;
         }
         String name = null;
         try {
@@ -367,7 +697,142 @@ public final class MainActivity extends Activity {
                 if (cursor != null && cursor.moveToFirst()) name = cursor.getString(0);
             }
         } catch (Exception ignored) { }
-        folderText.setText(L10n.t("저장 위치: ","Save to: ") + (name != null ? name : outputTree.toString()));
+        folderText.setText(L10n.t("저장 위치: ", "Save to: ") + (name != null ? name : outputTree.toString()));
+    }
+
+    private void refreshPdfTarget() {
+        if (imageSaveText == null) return;
+        if (outputPdf == null) {
+            imageSaveText.setText(L10n.t("저장 위치가 지정되지 않았습니다.", "No save location selected."));
+            return;
+        }
+        String name = null;
+        try (Cursor cursor = getContentResolver().query(outputPdf,
+                new String[]{OpenableColumns.DISPLAY_NAME}, null, null, null)) {
+            if (cursor != null && cursor.moveToFirst()) name = cursor.getString(0);
+        } catch (Exception ignored) { }
+        imageSaveText.setText(L10n.t("저장 위치: ", "Save to: ") + (name != null ? name : outputPdf.toString()));
+    }
+
+    private void refreshImageList() {
+        if (imageListBox == null) return;
+        imageListBox.removeAllViews();
+        imageCountText.setText(images.isEmpty()
+                ? L10n.t("선택한 이미지 없음", "No images selected")
+                : L10n.t("선택한 이미지 ", "Selected images: ") + images.size() + L10n.t("장", ""));
+        for (int i = 0; i < images.size(); i++) {
+            final int index = i;
+            ImageItem item = images.get(i);
+            LinearLayout line = row();
+            line.setPadding(0, dp(6), 0, dp(6));
+
+            ImageView thumb = new ImageView(this);
+            thumb.setScaleType(ImageView.ScaleType.CENTER_CROP);
+            thumb.setBackground(round(Color.rgb(238, 243, 246), 8, Color.rgb(219, 228, 233)));
+            line.addView(thumb, new LinearLayout.LayoutParams(dp(52), dp(52)));
+            requestThumb(thumb, item.uri);
+
+            TextView name = label((i + 1) + ". " + item.name, 13, DARK, false);
+            name.setMaxLines(2);
+            name.setEllipsize(TextUtils.TruncateAt.END);
+            LinearLayout.LayoutParams nameLp = new LinearLayout.LayoutParams(0, -2, 1f);
+            nameLp.leftMargin = dp(10);
+            line.addView(name, nameLp);
+
+            Button up = action("↑", false);
+            up.setTextSize(15);
+            up.setEnabled(!converting && index > 0);
+            up.setOnClickListener(v -> moveImage(index, -1));
+            line.addView(up, new LinearLayout.LayoutParams(dp(40), dp(40)));
+
+            Button down = action("↓", false);
+            down.setTextSize(15);
+            down.setEnabled(!converting && index < images.size() - 1);
+            down.setOnClickListener(v -> moveImage(index, 1));
+            LinearLayout.LayoutParams downLp = new LinearLayout.LayoutParams(dp(40), dp(40));
+            downLp.leftMargin = dp(6);
+            line.addView(down, downLp);
+
+            imageListBox.addView(line, new LinearLayout.LayoutParams(-1, -2));
+        }
+        if (pdfNameEdit != null) {
+            String auto = images.isEmpty()
+                    ? ""
+                    : ImageToPdfEngine.cleanImageBaseName(images.get(0).name) + ".pdf";
+            String current = pdfNameEdit.getText().toString().trim();
+            if (!auto.isEmpty() && (current.isEmpty() || current.equals(lastAutoName))) {
+                pdfNameEdit.setText(auto);
+            }
+            lastAutoName = auto;
+        }
+        refreshEnabled();
+    }
+
+    private void moveImage(int index, int delta) {
+        int target = index + delta;
+        if (index < 0 || index >= images.size() || target < 0 || target >= images.size()) return;
+        ImageItem item = images.remove(index);
+        images.add(target, item);
+        refreshImageList();
+    }
+
+    private void sortImages(int sort) {
+        if (images.size() < 2) return;
+        if (sort == SORT_NAME) {
+            Collections.sort(images, (a, b) -> a.name.compareToIgnoreCase(b.name));
+        } else {
+            Collections.sort(images, (a, b) -> Long.compare(a.modified, b.modified));
+        }
+        refreshImageList();
+        toast(sort == SORT_NAME
+                ? L10n.t("파일명 순으로 정렬했습니다.", "Sorted by file name.")
+                : L10n.t("촬영·수정 시각 순으로 정렬했습니다.", "Sorted by date."));
+    }
+
+    private void requestThumb(ImageView view, Uri uri) {
+        String key = uri.toString();
+        Bitmap cached = thumbs.get(key);
+        if (cached != null) {
+            view.setImageBitmap(cached);
+            return;
+        }
+        if (thumbFailed.contains(key) || !thumbLoading.add(key)) return;
+        executor.execute(() -> {
+            Bitmap bitmap = loadThumb(uri);
+            runOnUiThread(() -> {
+                thumbLoading.remove(key);
+                if (bitmap == null) {
+                    thumbFailed.add(key);
+                    return;
+                }
+                thumbs.put(key, bitmap);
+                if (!isFinishing()) refreshImageList();
+            });
+        });
+    }
+
+    private Bitmap loadThumb(Uri uri) {
+        try {
+            BitmapFactory.Options bounds = new BitmapFactory.Options();
+            bounds.inJustDecodeBounds = true;
+            try (InputStream stream = getContentResolver().openInputStream(uri)) {
+                if (stream == null) return null;
+                BitmapFactory.decodeStream(stream, null, bounds);
+            }
+            if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null;
+            int sample = 1;
+            while (bounds.outWidth / (sample * 2) >= 160 && bounds.outHeight / (sample * 2) >= 160) {
+                sample *= 2;
+            }
+            BitmapFactory.Options options = new BitmapFactory.Options();
+            options.inSampleSize = sample;
+            try (InputStream stream = getContentResolver().openInputStream(uri)) {
+                if (stream == null) return null;
+                return BitmapFactory.decodeStream(stream, null, options);
+            }
+        } catch (Exception | OutOfMemoryError ignored) {
+            return null;
+        }
     }
 
     private void startConversion() {
@@ -385,7 +850,7 @@ public final class MainActivity extends Activity {
         AtomicBoolean runCancel = cancelFlag;
         progressBar.setProgress(0);
         resultText.setText("");
-        progressText.setText(L10n.t("변환 시작…","Starting conversion…"));
+        progressText.setText(L10n.t("변환 시작…", "Starting conversion…"));
         refreshEnabled();
         executor.execute(() -> {
             PdfConversionEngine.Result result = options.originalJpeg
@@ -406,17 +871,77 @@ public final class MainActivity extends Activity {
                 converting = false;
                 resultText.setText(result.describe());
                 if (!result.cancelled) progressBar.setProgress(1000);
-                progressText.setText(result.cancelled ? L10n.t("사용자가 취소했습니다.","Cancelled by user.") : L10n.t("작업 완료","Finished"));
+                progressText.setText(result.cancelled
+                        ? L10n.t("사용자가 취소했습니다.", "Cancelled by user.")
+                        : L10n.t("작업 완료", "Finished"));
                 cancelButton.setEnabled(true);
                 refreshEnabled();
                 if (result.totalFailed == 0 && result.totalSaved > 0) {
-                    toast(L10n.t("이미지 ","Saved ") + result.totalSaved + L10n.t("장 저장 완료"," images"));
+                    toast(L10n.t("이미지 ", "Saved ") + result.totalSaved + L10n.t("장 저장 완료", " images"));
+                }
+            });
+        });
+    }
+
+    private void startImageConversion() {
+        if (converting || outputPdf == null || images.isEmpty()) return;
+        int[] dpis = {150, 200, 300};
+        int[] margins = {0, 14, 28};
+        ImageToPdfEngine.Options options = new ImageToPdfEngine.Options(
+                Math.max(0, Math.min(2, imagePageSpinner.getSelectedItemPosition())),
+                imageFitGroup.getCheckedRadioButtonId() == imageFillButton.getId()
+                        ? ImageToPdfEngine.Options.FIT_COVER
+                        : ImageToPdfEngine.Options.FIT_CONTAIN,
+                margins[Math.max(0, Math.min(2, imageMarginSpinner.getSelectedItemPosition()))],
+                dpis[Math.max(0, Math.min(2, imageDpiSpinner.getSelectedItemPosition()))],
+                suggestedPdfName());
+        List<ImageToPdfEngine.InputImage> batch = new ArrayList<>();
+        for (ImageItem item : images) batch.add(new ImageToPdfEngine.InputImage(item.uri, item.name));
+        Uri destination = outputPdf;
+        converting = true;
+        cancelFlag = new AtomicBoolean(false);
+        AtomicBoolean runCancel = cancelFlag;
+        imageProgressBar.setProgress(0);
+        imageResultText.setText("");
+        imageProgressText.setText(L10n.t("PDF 생성 시작…", "Starting…"));
+        refreshEnabled();
+        executor.execute(() -> {
+            ImageToPdfEngine.Result result = ImageToPdfEngine.convert(getContentResolver(),
+                    getCacheDir(), batch, destination, options, runCancel,
+                    (value, message) -> runOnUiThread(() -> {
+                        if (!isFinishing()) {
+                            imageProgressBar.setProgress(value);
+                            imageProgressText.setText(message);
+                        }
+                    }));
+            runOnUiThread(() -> {
+                if (isFinishing()) return;
+                converting = false;
+                imageResultText.setText(result.describe());
+                if (!result.cancelled && result.pagesWritten > 0) imageProgressBar.setProgress(1000);
+                imageProgressText.setText(result.cancelled
+                        ? L10n.t("사용자가 취소했습니다.", "Cancelled by user.")
+                        : L10n.t("작업 완료", "Finished"));
+                imageCancelButton.setEnabled(true);
+                refreshEnabled();
+                if (result.pagesWritten > 0 && result.pagesFailed == 0 && !result.cancelled) {
+                    toast(L10n.t("PDF 저장 완료 · ", "PDF saved · ")
+                            + ImageToPdfEngine.humanBytes(result.bytesWritten));
                 }
             });
         });
     }
 
     private void refreshEnabled() {
+        refreshEnabledPdf();
+        refreshEnabledImage();
+        if (modePdfButton != null) {
+            modePdfButton.setEnabled(!converting);
+            modeImageButton.setEnabled(!converting);
+        }
+    }
+
+    private void refreshEnabledPdf() {
         if (selectButton == null) return;
         selectButton.setEnabled(!converting);
         clearButton.setEnabled(!converting && !selected.isEmpty());
@@ -432,6 +957,28 @@ public final class MainActivity extends Activity {
         convertButton.setEnabled(ready);
         convertButton.setAlpha(ready ? 1f : 0.45f);
         cancelButton.setVisibility(converting ? View.VISIBLE : View.GONE);
+    }
+
+    private void refreshEnabledImage() {
+        if (imageAddButton == null) return;
+        imageAddButton.setEnabled(!converting);
+        imageClearButton.setEnabled(!converting && !images.isEmpty());
+        boolean many = !converting && images.size() > 1;
+        imageSortNameButton.setEnabled(many);
+        imageSortDateButton.setEnabled(many);
+        imageSaveButton.setEnabled(!converting);
+        imagePageSpinner.setEnabled(!converting);
+        imageFitGroup.setEnabled(!converting);
+        for (int i = 0; i < imageFitGroup.getChildCount(); i++) {
+            imageFitGroup.getChildAt(i).setEnabled(!converting);
+        }
+        imageMarginSpinner.setEnabled(!converting);
+        imageDpiSpinner.setEnabled(!converting);
+        pdfNameEdit.setEnabled(!converting);
+        boolean ready = !converting && !images.isEmpty() && outputPdf != null;
+        imageConvertButton.setEnabled(ready);
+        imageConvertButton.setAlpha(ready ? 1f : 0.45f);
+        imageCancelButton.setVisibility(converting ? View.VISIBLE : View.GONE);
     }
 
     @Override protected void onSaveInstanceState(Bundle state) {
@@ -450,6 +997,26 @@ public final class MainActivity extends Activity {
         state.putInt("quality", qualitySlider.getProgress());
         state.putInt("dpi", dpiSpinner.getSelectedItemPosition());
         state.putString("pages", pagesEdit.getText().toString());
+
+        state.putInt("mode", mode);
+        ArrayList<String> imageUris = new ArrayList<>();
+        ArrayList<String> imageNames = new ArrayList<>();
+        long[] imageDates = new long[images.size()];
+        for (int i = 0; i < images.size(); i++) {
+            ImageItem item = images.get(i);
+            imageUris.add(item.uri.toString());
+            imageNames.add(item.name);
+            imageDates[i] = item.modified;
+        }
+        state.putStringArrayList("imageUris", imageUris);
+        state.putStringArrayList("imageNames", imageNames);
+        state.putLongArray("imageDates", imageDates);
+        state.putString("pdfTarget", outputPdf == null ? null : outputPdf.toString());
+        state.putString("pdfName", pdfNameEdit.getText().toString());
+        state.putInt("imagePage", imagePageSpinner.getSelectedItemPosition());
+        state.putBoolean("imageFill", imageFitGroup.getCheckedRadioButtonId() == imageFillButton.getId());
+        state.putInt("imageMargin", imageMarginSpinner.getSelectedItemPosition());
+        state.putInt("imageDpi", imageDpiSpinner.getSelectedItemPosition());
     }
 
     private void restoreState(Bundle state) {
@@ -467,11 +1034,31 @@ public final class MainActivity extends Activity {
         qualitySlider.setProgress(state.getInt("quality", 25));
         dpiSpinner.setSelection(Math.max(0, Math.min(2, state.getInt("dpi", 1))));
         pagesEdit.setText(state.getString("pages", ""));
+
+        mode = state.getInt("mode", MODE_PDF);
+        ArrayList<String> imageUris = state.getStringArrayList("imageUris");
+        ArrayList<String> imageNames = state.getStringArrayList("imageNames");
+        long[] imageDates = state.getLongArray("imageDates");
+        if (imageUris != null && imageNames != null) {
+            for (int i = 0; i < Math.min(imageUris.size(), imageNames.size()); i++) {
+                long modified = imageDates != null && i < imageDates.length ? imageDates[i] : 0L;
+                images.add(new ImageItem(Uri.parse(imageUris.get(i)), imageNames.get(i), modified));
+            }
+        }
+        String pdfTarget = state.getString("pdfTarget");
+        if (pdfTarget != null) outputPdf = Uri.parse(pdfTarget);
+        String pdfName = state.getString("pdfName");
+        if (pdfName != null) pdfNameEdit.setText(pdfName);
+        imagePageSpinner.setSelection(Math.max(0, Math.min(2, state.getInt("imagePage", 0))));
+        if (state.getBoolean("imageFill", false)) imageFillButton.setChecked(true);
+        imageMarginSpinner.setSelection(Math.max(0, Math.min(2, state.getInt("imageMargin", 0))));
+        imageDpiSpinner.setSelection(Math.max(0, Math.min(2, state.getInt("imageDpi", 1))));
     }
 
     @Override protected void onDestroy() {
         cancelFlag.set(true);
         executor.shutdownNow();
+        thumbs.clear();
         super.onDestroy();
     }
 
@@ -519,6 +1106,11 @@ public final class MainActivity extends Activity {
     private LinearLayout.LayoutParams space(int w, int h, int left, int top) {
         LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(w, h);
         p.leftMargin = dp(left); p.topMargin = dp(top);
+        return p;
+    }
+    private LinearLayout.LayoutParams weighted(int heightDp, int leftMarginDp) {
+        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(0, dp(heightDp), 1f);
+        p.leftMargin = dp(leftMarginDp);
         return p;
     }
     private int dp(float dip) { return Math.round(dip * getResources().getDisplayMetrics().density); }

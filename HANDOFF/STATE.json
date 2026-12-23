@@ -1,15 +1,15 @@
 {
   "schema_version": 1,
-  "as_of": "2026-12-16",
+  "as_of": "2026-12-24",
   "timezone": "Asia/Seoul",
-  "project": "Just PDF to Image",
+  "project": "Just PDF & Image",
   "publisher": "2bornot",
-  "product_slogan_ko": "PDF를 이미지로. 그게 전부입니다.",
-  "product_slogan_en": "PDF to images. Nothing else.",
-  "user_requested_action": "Create complete Chat LLM DeepSeek Flash 4.1 handoff; do not begin new development",
-  "current_phase": "handoff_completed_no_active_development_task",
-  "task_status": "no_active_task",
-  "authorized_next_action": "read_state_and_await_specific_user_request",
+  "product_slogan_ko": "PDF를 이미지로, 이미지를 PDF로. 그게 전부입니다.",
+  "product_slogan_en": "PDF to images. Images to PDF. Nothing else.",
+  "user_requested_action": "Add image-to-PDF so the app converts both ways; rename to Just PDF & Image",
+  "current_phase": "v1_4_0_source_complete_pending_build",
+  "task_status": "v1_4_0_source_complete",
+  "authorized_next_action": "build_and_sign_v1_4_0_once_the_play_fee_is_secured",
   "release": {
     "version": "1.3.1",
     "version_code": 5,
@@ -28,7 +28,18 @@
     "verified_build_run": "https://github.com/sangkukzoa-ctrl/assets/actions/runs/42159936750",
     "verified_build_run_note": "historical run in the legacy repository (now assets-human-only); runs do not migrate",
     "legacy_mirror": null,
-    "legacy_mirror_removed": "2026-12-16 — v1.3.1 and v1.3.0 releases and tags deleted from assets-human-only after the blog links were repointed here; the old URLs now return 404 by design"
+    "legacy_mirror_removed": "2026-12-16 — v1.3.1 and v1.3.0 releases and tags deleted from assets-human-only after the blog links were repointed here; the old URLs now return 404 by design",
+    "note": "1.3.1 remains the last published build; GitHub releases stay frozen at v1.3.1",
+    "next_release": {
+      "version": "1.4.0",
+      "version_code": 6,
+      "state": "source complete on main; not built, not signed, not published",
+      "channel": "Google Play first upload",
+      "github_release": "none planned — GitHub releases stay frozen at v1.3.1",
+      "blocker": "the Play personal developer registration fee is not secured yet",
+      "signing": "new Play upload key; the v1.3.1 private key is not being recovered",
+      "user_transition_note": "GitHub v1.3.1 installers must uninstall and reinstall once to move to the Play build"
+    }
   },
   "project_source": {
     "git_repository": "sangkukzoa-ctrl/JustPDFToImage",
@@ -50,7 +61,18 @@
     ],
     "pdfbox_android": "2.0.27.0",
     "materialization_run": "https://github.com/sangkukzoa-ctrl/assets/actions/runs/45760764079",
-    "materialization_run_note": "historical run in the legacy repository (now assets-human-only)"
+    "materialization_run_note": "historical run in the legacy repository (now assets-human-only)",
+    "version_name": "1.4.0",
+    "version_code": 6,
+    "source_files": [
+      "MainActivity.java",
+      "PdfConversionEngine.java",
+      "ImageToPdfEngine.java",
+      "OriginalJpegExtractor.java",
+      "DocumentStorage.java",
+      "PageSelection.java",
+      "L10n.java"
+    ]
   },
   "build": {
     "prior_public_release_ci": "success",
@@ -91,8 +113,19 @@
     "korean_promotion": "Naver Blog",
     "samsung_galaxy_store": "not pursued after an eligibility problem in the user's account"
   },
-  "next_task": null,
-  "outstanding_user_approved_work": [],
+  "next_task": {
+    "id": "v1_4_0_build_and_sign",
+    "blocked_by": "Google Play personal developer registration fee not secured",
+    "steps": [
+      "run the nonpublishing CI to confirm the v1.4.0 source compiles",
+      "create the Play upload key in the private signing vault",
+      "build and sign the v1.4.0 AAB",
+      "upload to the Play console as the first release"
+    ]
+  },
+  "outstanding_user_approved_work": [
+    "v1_4_0_build_and_sign"
+  ],
   "proposed_tasks_not_authorized": [],
   "automation_or_agent_enabled": false,
   "normal_chat_only": true,
@@ -157,5 +190,71 @@
     "post_delete_verification": "releases/tags/v1.3.1 -> 404, releases/tags/v1.3.0 -> 404, matching-refs tags/v1.3 -> [], no pdfimage ref among 89 refs, no pdfimage branch, no pdfimage file on main",
     "new_repository_links_after_deletion": "release page, v1.3.1 APK and v1.3.0 APK all return HTTP 200",
     "residue_left_in_legacy_repository": "none for this app; the remaining 28 releases and 23 tags belong to ChatLens, RGB Blocks, Image Order and SymPad and are outside this session's scope"
+  },
+  "former_project_name": "Just PDF to Image",
+  "features": {
+    "pdf_to_image": "PdfRenderer at 150/200/300 DPI, 18 MP cap, PNG or JPEG, page ranges, SAF create-only output",
+    "original_jpeg_extraction": "PDFBox single DCTDecode streams, no re-encoding",
+    "image_to_pdf": "android.graphics.pdf.PdfDocument; EXIF rotation via android.media.ExifInterface",
+    "image_to_pdf_options": {
+      "page_size": [
+        "A4 595x842pt",
+        "Letter 612x792pt",
+        "fit to image (longest side 842pt)"
+      ],
+      "placement": [
+        "fit (contain, may leave margins)",
+        "fill (cover, crops edges)"
+      ],
+      "margin_pt": [
+        0,
+        14,
+        28
+      ],
+      "dpi": [
+        150,
+        200,
+        300
+      ],
+      "resolution_rule": "downsamples only; never upscales the source",
+      "memory_cap": "18 megapixels per page, decoded with inSampleSize"
+    },
+    "image_to_pdf_safety": "pages are written to cacheDir first and copied to the ACTION_CREATE_DOCUMENT target only after the whole document succeeds",
+    "image_ordering": "list order is page order; up/down buttons; sort by file name or by last-modified",
+    "new_dependencies": "none",
+    "new_permissions": "none"
+  },
+  "known_issues": [
+    "the literal \\n in the English subtitle is fixed in 1.4.0",
+    "the hardcoded footer version string is now 1.4.0 and must be bumped with app/build.gradle",
+    "project/tests/PageSelectionTest.java sits outside the Gradle test source set, so gradle test does not run it",
+    "image-to-PDF has no on-device test yet; the first real check is the CI compile plus a manual run"
+  ],
+  "v1_4_0": {
+    "date": "2026-12-24",
+    "name_change": "Just PDF to Image -> Just PDF & Image",
+    "unchanged": [
+      "applicationId com.hsiwan.pdfimage",
+      "signing identity",
+      "minSdk 26",
+      "target/compileSdk 36",
+      "no INTERNET permission"
+    ],
+    "new_files": [
+      "project/app/src/main/java/com/hsiwan/pdfimage/ImageToPdfEngine.java"
+    ],
+    "modified_files": [
+      "project/app/src/main/java/com/hsiwan/pdfimage/MainActivity.java",
+      "project/app/build.gradle",
+      "project/app/src/main/res/values/strings.xml",
+      "project/app/src/main/res/values-ko/strings.xml",
+      "project/RELEASE_NOTES.md",
+      "project/STORE_LISTING_KO_EN.md",
+      "project/README.md",
+      "README.md",
+      "HANDOFF/STATE.json",
+      "HANDOFF/TASKS.md"
+    ],
+    "verification": "structural balance and identifier checks only; no Android SDK in the working environment, so compilation is unverified until CI runs"
   }
 }

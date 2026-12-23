@@ -1,9 +1,10 @@
-# Just PDF to Image
+# Just PDF & Image
 
-Android utility by **2bornot**. Converts PDF pages to PNG/JPEG offline, and extracts original JPEG streams without re-encoding.
+Android utility by **2bornot**. Converts PDF pages to PNG/JPEG offline, extracts original JPEG streams without re-encoding, and combines images into a single PDF.
 
 - Package: `com.hsiwan.pdfimage`
-- Current public version: `1.3.1` (versionCode 5)
+- Current source version: `1.4.0` (versionCode 6) — not yet built or published
+- Last published version: `1.3.1` (versionCode 5)
 - Free, no ads, no account, no `INTERNET` permission, fully offline
 - Korean / English
 
@@ -13,6 +14,7 @@ Android utility by **2bornot**. Converts PDF pages to PNG/JPEG offline, and extr
 |---|---|
 | `project/` | Android source (Java 17, AGP 8.10.1, Gradle 8.11.1) |
 | `HANDOFF/` | Development handoff documents, `STATE.json`, `TASKS.md` |
+| `blog/` | Versioned copies of the published Naver blog posts |
 
 ## Distribution
 
