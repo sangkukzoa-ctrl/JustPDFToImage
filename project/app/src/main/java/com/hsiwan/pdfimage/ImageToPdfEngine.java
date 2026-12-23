@@ -269,54 +269,28 @@ final class ImageToPdfEngine {
     }
 
     private static int[] orientedSize(int width, int height, int orientation) {
-        switch (orientation) {
-            case ExifInterface.ORIENTATION_TRANSPOSE:
-            case ExifInterface.ORIENTATION_ROTATE_90:
-            case ExifInterface.ORIENTATION_TRANSVERSE:
-            case ExifInterface.ORIENTATION_ROTATE_270:
-                return new int[]{height, width};
-            default:
-                return new int[]{width, height};
-        }
+        return PdfLayout.orientedSize(width, height, orientation);
     }
 
-    /** Points are 1/72 inch, matching PdfDocument. */
+    // The geometry lives in PdfLayout so plain Java tests can cover it without an emulator.
     private static int[] pageSize(Options options, int imageWidth, int imageHeight) {
-        if (options.pageSize == Options.PAGE_LETTER) return new int[]{612, 792};
-        if (options.pageSize == Options.PAGE_A4) return new int[]{595, 842};
-        double longest = Math.max(imageWidth, imageHeight);
-        double scale = 842.0 / longest;
-        return new int[]{
-                (int) Math.max(1, Math.round(imageWidth * scale)),
-                (int) Math.max(1, Math.round(imageHeight * scale))
-        };
+        return PdfLayout.pageSize(options.pageSize, imageWidth, imageHeight);
     }
 
     private static RectF contentRect(int pageWidth, int pageHeight, Options options) {
-        int margin = options.pageSize == Options.PAGE_IMAGE ? 0 : options.marginPt;
-        float limit = Math.min(pageWidth, pageHeight) / 4f;
-        float m = Math.min(margin, limit);
-        return new RectF(m, m, pageWidth - m, pageHeight - m);
+        float[] r = PdfLayout.contentRect(pageWidth, pageHeight, options.pageSize, options.marginPt);
+        return new RectF(r[0], r[1], r[2], r[3]);
     }
 
     private static RectF drawnRect(RectF content, int imageWidth, int imageHeight, Options options) {
-        float scaleX = content.width() / imageWidth;
-        float scaleY = content.height() / imageHeight;
-        boolean cover = options.pageSize != Options.PAGE_IMAGE && options.fit == Options.FIT_COVER;
-        float scale = cover ? Math.max(scaleX, scaleY) : Math.min(scaleX, scaleY);
-        float width = imageWidth * scale;
-        float height = imageHeight * scale;
-        float left = content.left + (content.width() - width) / 2f;
-        float top = content.top + (content.height() - height) / 2f;
-        return new RectF(left, top, left + width, top + height);
+        float[] c = {content.left, content.top, content.right, content.bottom};
+        float[] r = PdfLayout.drawnRect(c, imageWidth, imageHeight, options.pageSize, options.fit);
+        return new RectF(r[0], r[1], r[2], r[3]);
     }
 
     private static int pixelBudget(RectF drawn, int dpi) {
-        double scale = dpi / 72.0;
-        double pixels = drawn.width() * scale * drawn.height() * scale;
-        if (pixels < 1d) return 1;
-        if (pixels > 18_000_000d) return 18_000_000;
-        return (int) Math.round(pixels);
+        float[] r = {drawn.left, drawn.top, drawn.right, drawn.bottom};
+        return PdfLayout.pixelBudget(r, dpi);
     }
 
     private static Bitmap decode(File file, int rawWidth, int rawHeight, int orientation,
@@ -427,22 +401,11 @@ final class ImageToPdfEngine {
 
     /** Strips the image extension so the PDF can reuse the stem. */
     static String cleanImageBaseName(String fileName) {
-        String s = fileName == null ? L10n.t("이미지", "Image") : fileName.trim();
-        int dot = s.lastIndexOf('.');
-        if (dot > 0) s = s.substring(0, dot);
-        s = s.replaceAll("[\\\\/:*?\"<>|\\p{Cntrl}]", "_").trim();
-        s = s.replaceAll("[. ]+$", "").trim();
-        return s.isEmpty() ? L10n.t("이미지", "Image") : s;
+        return PdfLayout.cleanImageBaseName(fileName);
     }
 
     static String pdfFileName(String requested, String fallback) {
-        String s = requested == null ? "" : requested.trim();
-        if (s.isEmpty()) s = fallback;
-        s = s.replaceAll("[\\\\/:*?\"<>|\\p{Cntrl}]", "_").trim();
-        s = s.replaceAll("[. ]+$", "").trim();
-        if (s.isEmpty()) s = fallback;
-        if (!s.toLowerCase(Locale.ROOT).endsWith(".pdf")) s = s + ".pdf";
-        return s;
+        return PdfLayout.pdfFileName(requested, fallback);
     }
 
     private static String readable(Throwable e) {
