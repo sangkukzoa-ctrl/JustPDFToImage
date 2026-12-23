@@ -236,7 +236,7 @@
     "the hardcoded footer version string is now 1.4.0 and must be bumped with app/build.gradle",
     "project/tests/*.java sit outside the Gradle test source set, so gradle test does not run them; the handoff CI compiles and runs them with plain javac instead",
     "image-to-PDF has no on-device result yet; the revised checklist exists but has not been executed",
-    "DocumentStorage.cleanBaseName is now dead code: ImageToPdfEngine delegates to PdfLayout.cleanImageBaseName. Harmless, but it should be removed in a later cleanup"
+    "two naming helpers coexist by design: the image-to-PDF path uses PdfLayout.cleanImageBaseName (strips any extension-like tail), while the PDF-to-image path still uses DocumentStorage.cleanBaseName (strips only a trailing .pdf) from PdfConversionEngine line 92 and OriginalJpegExtractor line 93. Neither is dead code. Unifying them is a cleanup candidate, not a defect"
   ],
   "v1_4_0": {
     "date": "2026-12-24",
