@@ -92,9 +92,14 @@ public class PdfLayoutTest {
         near("cover width overflows", 1122.667, cover[2] - cover[0], 0.01);
         isTrue("cover crops on both sides", cover[0] < -0.01 && cover[2] > 595.01);
 
+        // A portrait photo is wider than A4 relative to its height, so cover fills the height
+        // and lets the width overflow. The earlier expectations here were contain's numbers.
         float[] tallCover = PdfLayout.drawnRect(full, 3000, 4000, PdfLayout.PAGE_A4, PdfLayout.FIT_COVER);
-        near("portrait cover width fills A4", 595, tallCover[2] - tallCover[0], 0.01);
-        near("portrait cover height overflows", 793.333, tallCover[3] - tallCover[1], 0.01);
+        near("portrait cover height fills A4", 842, tallCover[3] - tallCover[1], 0.01);
+        near("portrait cover width overflows", 631.5, tallCover[2] - tallCover[0], 0.01);
+        isTrue("portrait cover crops on both sides", tallCover[0] < -0.01 && tallCover[2] > 595.01);
+        near("portrait cover keeps the aspect ratio", 0.75,
+                (tallCover[2] - tallCover[0]) / (tallCover[3] - tallCover[1]), 0.001);
 
         // fit-to-image must never crop, whatever the fit setting says
         float[] imageFit = PdfLayout.drawnRect(imagePage, 4000, 3000, PdfLayout.PAGE_IMAGE, PdfLayout.FIT_COVER);
