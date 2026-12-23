@@ -18,7 +18,7 @@ Build, signing and publication are **blocked**: the Google Play personal develop
 - [x] `versionCode 6`, `versionName 1.4.0`.
 - [x] Fixed the literal `\n` in the English subtitle and the hardcoded footer version string.
 - [x] Updated `RELEASE_NOTES.md`, `STORE_LISTING_KO_EN.md`, both READMEs, `STATE.json` and this file.
-- [ ] **Compilation is unverified.** The working environment has no Android SDK or JDK, so only structural checks were run. The first real check is the nonpublishing CI.
+- [x] Compilation verified by the nonpublishing CI: run `51412893563` completed/success on `main` at `1a48a8bba9` (2026-12-23T18:58Z). PageSelection tests, `assembleDebug`, `assembleRelease` and `bundleRelease` all passed. Debug APK 9,095,769 bytes, 18,122 bytes larger than the v1.3.1-source build — the new code only, no dependency added.
 - [ ] On-device test of image → PDF: ordering, EXIF rotation, fit vs fill, file size at each DPI.
 - [ ] Build and sign the v1.4.0 AAB once the Play fee is secured.
 
