@@ -20,6 +20,8 @@ Android utility by **2bornot**. Converts PDF pages to PNG/JPEG offline, extracts
 
 Google Play is the primary channel. GitHub releases are frozen at `v1.3.1`. The Play build is signed with a separate upload key kept in a private signing vault, never in this repository.
 
+An APK distributed outside Play triggers three Android confirmations before it installs. The exact screens, the button to press on each, and a reusable Korean/English block for the blog and release notes are in [`blog/install-guide-sideload.md`](blog/install-guide-sideload.md).
+
 ## Build note
 
 `project/gradlew` is a stub and `gradle-wrapper.jar` is not committed. Use a system Gradle 8.11.1 or CI `setup-gradle` instead of `./gradlew`.
