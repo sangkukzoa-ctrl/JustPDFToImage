@@ -7,6 +7,8 @@ import android.os.Build;
 import android.view.WindowInsets;
 import android.content.ClipData;
 import android.content.Intent;
+import android.content.SharedPreferences;
+import android.content.UriPermission;
 import android.content.res.Configuration;
 import android.database.Cursor;
 import android.graphics.Bitmap;
@@ -18,9 +20,9 @@ import android.net.Uri;
 import android.os.Bundle;
 import android.provider.DocumentsContract;
 import android.provider.OpenableColumns;
-import android.text.InputFilter;
-import android.text.Spanned;
+import android.text.Editable;
 import android.text.TextUtils;
+import android.text.TextWatcher;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
@@ -65,6 +67,11 @@ public final class MainActivity extends Activity {
     private static final int SORT_NAME = 0;
     private static final int SORT_DATE = 1;
 
+    /** The two output folders survive a restart, so the picker is not shown again. */
+    private static final String PREFS = "jpti-prefs";
+    private static final String KEY_IMAGE_TREE = "imageTree";
+    private static final String KEY_PDF_TREE = "pdfTree";
+
     private static final int ACCENT = Color.rgb(10, 128, 124);
     private static final int BACKGROUND = Color.rgb(244, 247, 251);
     private static final int DARK = Color.rgb(30, 43, 53);
@@ -94,6 +101,7 @@ public final class MainActivity extends Activity {
     private Uri outputPdfFolder;
     private Uri lastOutputPdf;
     private String lastAutoName = "";
+    private boolean rewritingName = false;
 
     private final ExecutorService executor = Executors.newSingleThreadExecutor();
     private AtomicBoolean cancelFlag = new AtomicBoolean();
@@ -148,6 +156,7 @@ public final class MainActivity extends Activity {
     private TextView imageProgressText;
     private TextView imageResultText;
     private Button imageOpenButton;
+    private Button folderOpenButton;
 
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
@@ -158,6 +167,7 @@ public final class MainActivity extends Activity {
         getWindow().getDecorView().setSystemUiVisibility(
                 View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);
         buildUi();
+        loadSavedFolders();
         if (state != null) restoreState(state);
         setMode(mode);
         refreshSelected();
@@ -361,6 +371,10 @@ public final class MainActivity extends Activity {
         resultText = label("", 13, DARK, false);
         resultText.setLineSpacing(dp(3), 1.0f);
         runCard.addView(resultText);
+        folderOpenButton = action(L10n.t("저장 폴더 열기", "Open save folder"), false);
+        folderOpenButton.setVisibility(View.GONE);
+        runCard.addView(folderOpenButton, space(-1, dp(44), 0, 10));
+        folderOpenButton.setOnClickListener(v -> openOutputFolder());
         convertButton.setOnClickListener(v -> startConversion());
         cancelButton.setOnClickListener(v -> {
             cancelFlag.set(true);
@@ -414,21 +428,24 @@ public final class MainActivity extends Activity {
         pdfNameEdit.setHint(L10n.t("예: 인보이스_2026-12", "e.g. invoices_2026-12"));
         pdfNameEdit.setPadding(dp(12), dp(5), dp(12), dp(5));
         pdfNameEdit.setBackground(round(Color.rgb(247, 249, 251), 10, Color.rgb(214, 223, 229)));
-        // The extension is not the user's to type. Anything that looks like one is stripped as it
-        // arrives, and ".pdf" is shown as a fixed suffix, so the field cannot produce
-        // "invoice.pdf.pdf" or "invoice.jpg" no matter what is pasted into it.
-        pdfNameEdit.setFilters(new InputFilter[]{new InputFilter() {
-            @Override public CharSequence filter(CharSequence source, int start, int end,
-                                                 Spanned dest, int dstart, int dend) {
-                String incoming = source.subSequence(start, end).toString();
-                if (incoming.trim().isEmpty() || incoming.indexOf('.') < 0) return null;
-                String head = dest.subSequence(0, dstart).toString();
-                String joined = head + incoming + dest.subSequence(dend, dest.length()).toString();
-                String stem = PdfLayout.stripExtensions(joined);
-                if (stem.equals(joined)) return null;
-                return stem.length() <= head.length() ? "" : stem.substring(head.length());
+        // The extension is not the user's to type. Only extensions this app recognises are
+        // folded out, so a name the user means literally ("보고서.v2", "a.b.c.d.e") survives,
+        // while "invoice.pdf" cannot become "invoice.pdf.pdf". ".pdf" is shown as a fixed
+        // suffix next to the field, so the extension never has to be part of what is typed.
+        pdfNameEdit.addTextChangedListener(new TextWatcher() {
+            @Override public void beforeTextChanged(CharSequence s, int a, int b, int c) { }
+            @Override public void onTextChanged(CharSequence s, int a, int b, int c) { }
+            @Override public void afterTextChanged(Editable s) {
+                if (rewritingName) return;
+                String typed = s.toString();
+                String stem = PdfLayout.stripKnownExtensions(typed);
+                if (stem.equals(typed)) return;
+                rewritingName = true;
+                pdfNameEdit.setText(stem);
+                pdfNameEdit.setSelection(stem.length());
+                rewritingName = false;
             }
-        }});
+        });
         pdfNameEdit.setOnFocusChangeListener((v, hasFocus) -> {
             if (!hasFocus) normalizePdfNameField();
         });
@@ -577,6 +594,7 @@ public final class MainActivity extends Activity {
         intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION
                 | Intent.FLAG_GRANT_WRITE_URI_PERMISSION
                 | Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
+        if (outputTree != null) intent.putExtra(DocumentsContract.EXTRA_INITIAL_URI, outputTree);
         startActivityForResult(intent, REQUEST_FOLDER);
     }
 
@@ -599,6 +617,9 @@ public final class MainActivity extends Activity {
         intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION
                 | Intent.FLAG_GRANT_WRITE_URI_PERMISSION
                 | Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
+        if (outputPdfFolder != null) {
+            intent.putExtra(DocumentsContract.EXTRA_INITIAL_URI, outputPdfFolder);
+        }
         startActivityForResult(intent, REQUEST_PDF_FOLDER);
     }
 
@@ -606,7 +627,7 @@ public final class MainActivity extends Activity {
     private void normalizePdfNameField() {
         if (pdfNameEdit == null) return;
         String typed = pdfNameEdit.getText().toString();
-        String stem = PdfLayout.stripExtensions(typed);
+        String stem = PdfLayout.stripKnownExtensions(typed);
         if (!stem.equals(typed)) {
             pdfNameEdit.setText(stem);
             pdfNameEdit.setSelection(stem.length());
@@ -645,9 +666,11 @@ public final class MainActivity extends Activity {
                 getContentResolver().takePersistableUriPermission(uri,
                         Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
                 outputTree = uri;
+                rememberTree(KEY_IMAGE_TREE, uri);
                 refreshFolder();
             } catch (SecurityException ex) {
                 outputTree = null;
+                rememberTree(KEY_IMAGE_TREE, null);
                 toast(L10n.t("폴더 쓰기 권한을 부여하지 못했습니다. 다시 선택하세요.",
                         "Could not grant folder write access. Please choose again."));
                 refreshFolder();
@@ -672,8 +695,10 @@ public final class MainActivity extends Activity {
                 getContentResolver().takePersistableUriPermission(uri,
                         Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
                 outputPdfFolder = uri;
+                rememberTree(KEY_PDF_TREE, uri);
             } catch (SecurityException ex) {
                 outputPdfFolder = null;
+                rememberTree(KEY_PDF_TREE, null);
                 toast(L10n.t("폴더 쓰기 권한을 부여하지 못했습니다. 다시 선택하세요.",
                         "Could not grant folder write access. Please choose again."));
             }
@@ -742,7 +767,40 @@ public final class MainActivity extends Activity {
         selectedText.setText(sb.toString());
     }
 
+    /** Reads the two output folders back from disk and checks the grant is still valid. */
+    private void loadSavedFolders() {
+        SharedPreferences prefs = getSharedPreferences(PREFS, MODE_PRIVATE);
+        outputTree = persistedTree(prefs.getString(KEY_IMAGE_TREE, null));
+        outputPdfFolder = persistedTree(prefs.getString(KEY_PDF_TREE, null));
+    }
+
+    /**
+     * A stored folder is only reused while Android still holds a write grant for it. If the
+     * grant was revoked (app data cleared, folder deleted, permission reset) the folder is
+     * dropped and the user is asked to pick one again.
+     */
+    private Uri persistedTree(String value) {
+        if (value == null) return null;
+        Uri uri = Uri.parse(value);
+        for (UriPermission permission : getContentResolver().getPersistedUriPermissions()) {
+            if (permission.isWritePermission() && permission.getUri().equals(uri)) return uri;
+        }
+        return null;
+    }
+
+    private void rememberTree(String key, Uri uri) {
+        getSharedPreferences(PREFS, MODE_PRIVATE).edit()
+                .putString(key, uri == null ? null : uri.toString())
+                .apply();
+    }
+
     private void refreshFolder() {
+        folderButton.setText(outputTree == null
+                ? L10n.t("저장 폴더 선택", "Choose output folder")
+                : L10n.t("저장 폴더 변경", "Change output folder"));
+        if (folderOpenButton != null) {
+            folderOpenButton.setVisibility(outputTree == null ? View.GONE : View.VISIBLE);
+        }
         if (outputTree == null) {
             folderText.setText(L10n.t("저장 폴더가 지정되지 않았습니다.", "No output folder selected."));
             return;
@@ -761,6 +819,9 @@ public final class MainActivity extends Activity {
 
     private void refreshPdfTarget() {
         if (imageSaveText == null) return;
+        imageSaveButton.setText(outputPdfFolder == null
+                ? L10n.t("저장 폴더 선택", "Choose save folder")
+                : L10n.t("저장 폴더 변경", "Change save folder"));
         if (outputPdfFolder == null) {
             imageSaveText.setText(L10n.t("저장 폴더가 지정되지 않았습니다.", "No save folder selected."));
             return;
@@ -845,6 +906,64 @@ public final class MainActivity extends Activity {
             lastAutoName = auto;
         }
         refreshEnabled();
+    }
+
+    /**
+     * Shows the folder the images were written to. Android has no intent that every phone
+     * answers for "open this folder", so this asks a file manager first and falls back to
+     * opening the first image inside it, which any gallery handles.
+     */
+    private void openOutputFolder() {
+        if (outputTree == null) return;
+        try {
+            Intent folder = new Intent(Intent.ACTION_VIEW);
+            folder.setDataAndType(outputTree, DocumentsContract.Document.MIME_TYPE_DIR);
+            folder.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
+            startActivity(folder);
+            return;
+        } catch (Exception ignored) {
+            // No file manager claims a folder URI; fall through to the first image.
+        }
+        Uri image = firstImageIn(outputTree, DocumentsContract.getTreeDocumentId(outputTree), 2);
+        if (image != null) {
+            try {
+                Intent view = new Intent(Intent.ACTION_VIEW);
+                view.setDataAndType(image, "image/*");
+                view.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
+                startActivity(view);
+                return;
+            } catch (Exception ignored) {
+                // Fall through to the message below.
+            }
+        }
+        toast(L10n.t("이 폴더를 열 수 있는 앱을 찾지 못했습니다.",
+                "No app on this phone can open this folder."));
+    }
+
+    /** First image under a document, looking a couple of levels down for per-PDF subfolders. */
+    private Uri firstImageIn(Uri tree, String documentId, int depth) {
+        if (depth <= 0 || documentId == null) return null;
+        Uri children = DocumentsContract.buildChildDocumentsUriUsingTree(tree, documentId);
+        String[] columns = {DocumentsContract.Document.COLUMN_DOCUMENT_ID,
+                DocumentsContract.Document.COLUMN_MIME_TYPE};
+        List<String> subfolders = new ArrayList<>();
+        try (Cursor cursor = getContentResolver().query(children, columns, null, null, null)) {
+            while (cursor != null && cursor.moveToNext()) {
+                String mime = cursor.getString(1);
+                String childId = cursor.getString(0);
+                if (mime != null && mime.startsWith("image/")) {
+                    return DocumentsContract.buildDocumentUriUsingTree(tree, childId);
+                }
+                if (DocumentsContract.Document.MIME_TYPE_DIR.equals(mime)) subfolders.add(childId);
+            }
+        } catch (Exception ignored) {
+            return null;
+        }
+        for (String subfolder : subfolders) {
+            Uri found = firstImageIn(tree, subfolder, depth - 1);
+            if (found != null) return found;
+        }
+        return null;
     }
 
     private void openOutputPdf() {
@@ -1163,7 +1282,7 @@ public final class MainActivity extends Activity {
         String pdfFolder = state.getString("pdfFolder");
         if (pdfFolder != null) outputPdfFolder = Uri.parse(pdfFolder);
         String pdfName = state.getString("pdfName");
-        if (pdfName != null) pdfNameEdit.setText(PdfLayout.stripExtensions(pdfName));
+        if (pdfName != null) pdfNameEdit.setText(PdfLayout.stripKnownExtensions(pdfName));
         imagePageSpinner.setSelection(Math.max(0, Math.min(2, state.getInt("imagePage", 0))));
         if (state.getBoolean("imageFill", false)) imageFillButton.setChecked(true);
         imageMarginSpinner.setSelection(Math.max(0, Math.min(2, state.getInt("imageMargin", 0))));

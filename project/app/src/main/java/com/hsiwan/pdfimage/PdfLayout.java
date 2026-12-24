@@ -1,6 +1,9 @@
 package com.hsiwan.pdfimage;
 
+import java.util.Arrays;
+import java.util.HashSet;
 import java.util.Locale;
+import java.util.Set;
 
 /**
  * Page geometry and file naming for the image to PDF path.
@@ -104,6 +107,15 @@ public final class PdfLayout {
 
     // ------------------------------------------------------------------ naming
 
+    /**
+     * Extensions this app itself deals with. Only these are folded out of a typed name, so a
+     * name the user means literally ("보고서.v2", "a.b.c.d.e") survives untouched while
+     * "report.jpg" still becomes "report".
+     */
+    private static final Set<String> KNOWN_EXTENSIONS = new HashSet<>(Arrays.asList(
+            "pdf", "jpg", "jpeg", "jpe", "jfif", "png", "heic", "heif", "webp",
+            "bmp", "gif", "tif", "tiff", "dng", "avif"));
+
     /** Characters no SAF provider accepts, plus the dots and spaces Windows hides. */
     private static String sanitize(String value) {
         String s = value == null ? "" : value.trim();
@@ -113,27 +125,22 @@ public final class PdfLayout {
         return s;
     }
 
-    /**
-     * True when the text after the last dot is a file extension rather than part of the name.
-     * Digits alone are not an extension, so "report.4" and "2026.12" keep their dots.
-     */
-    private static boolean looksLikeExtension(String tail) {
-        if (tail.isEmpty() || tail.length() > 5) return false;
-        if (tail.matches("\\d+")) return false;
-        return tail.matches("[A-Za-z0-9]+");
+    private static boolean isKnownExtension(String tail) {
+        return KNOWN_EXTENSIONS.contains(tail.toLowerCase(Locale.ROOT));
     }
 
     /**
-     * Removes every trailing extension, including the ones a user types by mistake:
-     * "report.jpg" and "report.pdf.pdf" both become "report". This is what stops a PDF from
-     * being saved under a name that claims to be something else.
+     * Removes trailing extensions, but only the ones this app recognises as file types.
+     * "report.jpg" and "report.pdf.pdf" both become "report"; "보고서.v2" and "a.b.c.d.e" are
+     * kept, because a dot followed by arbitrary text is part of the name, not an extension.
+     * Does not trim, so it is safe to run on every keystroke in the name field.
      */
-    public static String stripExtensions(String name) {
-        String s = name == null ? "" : name.trim();
+    public static String stripKnownExtensions(String name) {
+        String s = name == null ? "" : name;
         while (true) {
             int dot = s.lastIndexOf('.');
             if (dot <= 0 || dot == s.length() - 1) break;
-            if (!looksLikeExtension(s.substring(dot + 1))) break;
+            if (!isKnownExtension(s.substring(dot + 1))) break;
             s = s.substring(0, dot);
         }
         return s;
@@ -141,7 +148,7 @@ public final class PdfLayout {
 
     /** Strips the image extension so the PDF can reuse the stem. */
     public static String cleanImageBaseName(String fileName) {
-        String s = sanitize(stripExtensions(fileName));
+        String s = sanitize(stripKnownExtensions(fileName));
         return s.isEmpty() ? L10n.t("이미지", "Image") : s;
     }
 
@@ -150,8 +157,8 @@ public final class PdfLayout {
      * influence ends up here; the extension is added back by the app alone.
      */
     public static String pdfStem(String requested, String fallback) {
-        String stem = sanitize(stripExtensions(requested));
-        if (stem.isEmpty()) stem = sanitize(stripExtensions(fallback));
+        String stem = sanitize(stripKnownExtensions(sanitize(requested)));
+        if (stem.isEmpty()) stem = sanitize(stripKnownExtensions(fallback));
         if (stem.isEmpty()) stem = L10n.t("문서", "Document");
         return stem;
     }

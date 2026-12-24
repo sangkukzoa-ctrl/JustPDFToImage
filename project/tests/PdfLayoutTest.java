@@ -175,16 +175,32 @@ public class PdfLayoutTest {
         eqStr("stem drops the extension", "report", PdfLayout.pdfStem("report.pdf", "x"));
         eqStr("stem of a foreign extension", "report", PdfLayout.pdfStem("report.jpg", "x"));
         eqStr("stem falls back", "x", PdfLayout.pdfStem("   ", "x"));
-        eqStr("strip removes one extension", "report", PdfLayout.stripExtensions("report.pdf"));
-        eqStr("strip removes them all", "report", PdfLayout.stripExtensions("report.pdf.pdf"));
-        eqStr("strip keeps a dot-number", "report.4", PdfLayout.stripExtensions("report.4"));
-        eqStr("strip keeps an inner dot", "2026.12 report", PdfLayout.stripExtensions("2026.12 report"));
-        eqStr("strip keeps a leading dot", ".nomedia", PdfLayout.stripExtensions(".nomedia"));
+        eqStr("strip removes one extension", "report", PdfLayout.stripKnownExtensions("report.pdf"));
+        eqStr("strip removes them all", "report", PdfLayout.stripKnownExtensions("report.pdf.pdf"));
+        eqStr("strip keeps a dot-number", "report.4", PdfLayout.stripKnownExtensions("report.4"));
+        eqStr("strip keeps an inner dot", "2026.12 report", PdfLayout.stripKnownExtensions("2026.12 report"));
+        eqStr("strip keeps a leading dot", ".nomedia", PdfLayout.stripKnownExtensions(".nomedia"));
+
+        // --- a dot is only an extension when the tail is a file type this app knows -----
+        // The user's own dot notation must survive: "보고서.v2" is a name, not a ".v2" file.
+        eqStr("an unknown tail is part of the name", "보고서.v2",
+                PdfLayout.stripKnownExtensions("보고서.v2"));
+        eqStr("a dotted chain is part of the name", "a.b.c.d.e",
+                PdfLayout.stripKnownExtensions("a.b.c.d.e"));
+        eqStr("a version suffix survives", "보고서.v2.pdf", PdfLayout.pdfFileName("보고서.v2", "x"));
+        eqStr("a dotted chain survives", "a.b.c.d.e.pdf", PdfLayout.pdfFileName("a.b.c.d.e", "x"));
+        eqStr("a dotted chain with a real extension still folds", "a.b.c.d.pdf",
+                PdfLayout.pdfFileName("a.b.c.d.jpg", "x"));
+        eqStr("a known extension after a dot-name folds", "보고서.v2.pdf",
+                PdfLayout.pdfFileName("보고서.v2.PNG", "x"));
+        eqStr("a dot-name is not mistaken for an extension", "보고서.1.2.pdf",
+                PdfLayout.pdfFileName("보고서.1.2", "x"));
 
         // Every produced name must satisfy the invariant, whatever the input.
         String[] hostile = {"a.pdf", "a.PDF", "a.jpg", "a.pdf.jpg", "a.pdf.pdf.pdf", "a.",
                 "a ", " a", "a/b", "a\\b", "a:b", "a*b", "a?b", "a\"b", "a<b", "a>b", "a|b",
-                "", "   ", ".", "..", "...", "a.b.c.d.e", "보고서.pdf", "보고서.JPG"};
+                "", "   ", ".", "..", "...", "a.b.c.d.e", "보고서.pdf", "보고서.JPG",
+                "보고서.v2", "보고서.1.2", "v2.0", "2026.12.24", "a.pdf.jpg"};
         for (String input : hostile) {
             String produced = PdfLayout.pdfFileName(input, "fallback");
             isTrue("ends with .pdf: " + input, produced.endsWith(".pdf"));
