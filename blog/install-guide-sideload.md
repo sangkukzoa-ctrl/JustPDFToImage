@@ -32,8 +32,8 @@
 ## 설치가 막힐 때
 
 - `설치` 버튼이 회색으로 비활성: 설정 → 앱 → 특수 접근 → **출처를 알 수 없는 앱 설치**에서 APK를 연 앱(브라우저·파일 관리자·카카오톡)에 권한을 준다.
-- 이미 v1.3.1 정식 버전이 설치되어 있다면 그 위에 덮어쓸 수 있다. 단, **디버그 APK는 서명이 달라서 덮어쓰기가 되지 않는다.** 디버그 빌드를 시험할 때는 기존 앱을 먼저 삭제해야 한다. 이는 결함이 아니라 정상 동작이다.
-- Play 스토어에 정식 등록된 뒤에는 이 경고 자체가 사라진다. 그때 이 문서는 배포문에서 빼면 된다.
+- **v1.3.1이 설치되어 있다면 삭제 후 설치해야 한다.** v1.4.0은 서명 인증서가 v1.3.1 APK와 다르다. 앱을 삭제해도 저장 폴더에 이미 만들어 둔 변환 결과물은 지워지지 않는다. 이번 한 번만 해당되고, 이후 버전은 그대로 업데이트된다.
+- 나중에 Google Play에 등록되면 이 경고 자체가 사라진다. 그때 이 문서는 배포문에서 빼면 된다.
 
 ## English
 
@@ -41,4 +41,4 @@ This app is not on Google Play yet, so Play Protect has never scanned it. That i
 
 To install, tap **Install anyway** on the "unknown source" screen, then **More details** on the Play Protect block screen, then **Install anyway** again. Three confirmations in total. Button labels vary slightly by manufacturer and Android version; look for the "ignore / install anyway" option rather than the "OK" one.
 
-If the Install button is greyed out, allow your browser or file manager under Settings → Apps → Special access → Install unknown apps. A debug build cannot be installed over a release build because the signing certificate differs; uninstall the existing app first.
+If the Install button is greyed out, allow your browser or file manager under Settings → Apps → Special access → Install unknown apps. v1.4.0 is signed with a different certificate than the published v1.3.1 APK, so uninstall v1.3.1 before installing v1.4.0. Your converted files in the output folder are not removed. This happens once; later versions update in place.

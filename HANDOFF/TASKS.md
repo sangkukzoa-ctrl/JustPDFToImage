@@ -132,6 +132,26 @@ Next exact action:
 - [x] Wrote `blog/naver-post-v1.4.0.md` from scratch: the name change, the image-to-PDF feature, the three fixes from the second pass, and both usage flows.
 - [x] Folded the Korean half of `blog/install-guide-sideload.md` into the draft as `## 설치 안내 — 스토어를 거치지 않는 경우`. The English half stays in the guide file; a Naver post does not need it.
 - [x] Registered the draft and the guide in the `blog/README.md` file table.
-- [ ] Decide the distribution path and replace the `## 다운로드` section: A (Google Play) or B (GitHub release + sideload).
-- [ ] Confirm the signing identity of the distribution build before keeping the "update over v1.3.1" sentence. It is false for a debug-signed APK.
-- [ ] Publish, then record the date here.
+- [x] Decided the distribution path on 2026-12-24: GitHub Releases with a fixed download path, announced through the Naver blog. Google Play is deferred until the registration fee is secured.
+- [x] Confirmed the signing identity of the distribution build. The published v1.3.1 APK carries certificate SHA-256 `057c247b…`; the vault upload key is `a25c6526…`. They differ, so the "update over v1.3.1" sentence was removed and replaced with an explicit one-time uninstall notice.
+- [x] Replaced the `## 다운로드` section with the fixed path only; the A/B options are gone.
+- [ ] Paste the post into the Naver blog and record the date here.
+
+## v1.4.0 release — 2026-12-24
+- [x] Added `.github/workflows/build-and-sign-apk.yml` to `sangkukzoa-ctrl/signing-vault`: clones the public source at a pinned commit, runs the unit tests, builds the release APK and AAB, signs both with `keys/pdfimage-upload.p12`, verifies the certificate and uploads the signed files as a run artifact. The key never leaves the vault.
+- [x] Ran it against `27a138f9` — run `51564729338`, all 11 steps success.
+- [x] Published release `v1.4.0` with `JustPDFandImage-v1.4.0.apk` (8,483,295 B, sha256 `35eaa9f2…`), `.aab`, `-Source.zip` and `SHA256SUMS.txt`.
+- [x] Published release `pdfimage-latest` carrying `JustPDFandImage.apk` — the fixed download path. The URL never changes; only the file is replaced on each build.
+- [x] Verified every URL returns HTTP 200 and that the fixed APK and the versioned APK hash identically.
+- [x] Rebuilt the source archive without the Gradle `build/` outputs (the workflow's first archive was 65.9 MB because it swept `app/build`; the published one is 232,605 B).
+- [x] Updated `blog/naver-post-v1.4.0.md`, `blog/README.md`, `blog/install-guide-sideload.md`, `STATE.json` and this file.
+- [ ] Run T6–T13 of `HANDOFF/DEVICE_TEST_v1.4.0.md` against the published APK.
+- [ ] T14 (in-place update) is now runnable: install v1.4.0 over v1.3.1 and confirm it is refused, then confirm v1.4.1-over-v1.4.0 would be accepted. The refusal half is testable today.
+
+## Release process from v1.4.0 onward
+1. Land the code on `main` and confirm the nonpublishing CI is green.
+2. Run the vault workflow `Build and sign an Android release` with the new `version` and the `main` commit SHA.
+3. Download the `signed-release` artifact, drop the Gradle `build/` outputs from the source archive, recompute `SHA256SUMS.txt`.
+4. Create the versioned release and upload the four assets.
+5. Replace the assets on `pdfimage-latest` with the same APK under the fixed name `JustPDFandImage.apk`.
+6. Update `STATE.json`, `TASKS.md` and the blog post.

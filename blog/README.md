@@ -9,22 +9,32 @@
 |---|---|
 | `naver-post-v1.3.1-original.md` | 게시 당시 원문. **수정하지 않는다.** |
 | `naver-post-v1.3.1.md` | v1.3.1 게시·배포 판본. 링크 갱신 등 실제 수정은 이 파일에만 한다. |
-| `naver-post-v1.4.0.md` | v1.4.0 초안. **아직 게시하지 않았다.** 배포 경로(A안 Play / B안 GitHub 릴리스)를 정한 뒤 `## 다운로드` 절을 교체해야 한다. |
+| `naver-post-v1.4.0.md` | v1.4.0 게시본. 2026-12-24 GitHub 릴리스 공개에 맞춰 고정 다운로드 경로로 확정했다. |
 | `install-guide-sideload.md` | 스토어를 거치지 않는 APK의 설치 안내 블록. 게시글·릴리스 노트·README에 그대로 붙여 쓴다. |
 
 원문을 따로 두는 이유는, 나중에 "원래 뭐라고 썼는지"를 확인하거나 문구를 되돌릴 때
 기준점이 필요하기 때문이다. 새 버전을 게시하면 `naver-post-v1.4.0.md`처럼 파일을 새로 만들고
 직전 판본은 그대로 남긴다. 덮어쓰지 않는다.
 
-`naver-post-v1.4.0.md`는 **초안 상태**다. 파일 맨 위에 게시 전 결정해야 할 항목을 적어 두었고,
-`## 다운로드` 절에는 A안(Google Play)과 B안(GitHub 릴리스)이 나란히 들어 있다. 하나를 골라
-그 절을 통째로 교체하기 전에는 게시하지 않는다.
+`naver-post-v1.4.0.md`는 **게시본**이다. 2026-12-24에 v1.4.0을 GitHub 릴리스로 공개하면서
+`## 다운로드` 절을 고정 경로 하나로 확정했다. A/B 선택지와 "v1.3.1 위에 업데이트할 수 있다"는
+문장은 삭제했다. 후자는 사실이 아니었다. 공개된 v1.3.1 APK와 v1.4.0의 서명 인증서가 다르기 때문이다.
+
+## 고정 다운로드 경로
+
+블로그와 외부에 안내하는 주소는 버전마다 바뀌지 않는다.
+
+`https://github.com/sangkukzoa-ctrl/JustPDFtoImage/releases/download/pdfimage-latest/JustPDFandImage.apk`
+
+`pdfimage-latest` 태그의 릴리스에 붙은 `JustPDFandImage.apk`를 새 빌드로 교체하면 주소는 그대로다.
+버전이 박힌 파일과 릴리스 노트는 `v1.4.0`처럼 별도 태그로 남겨 영구 보관한다.
 
 ## 링크 규칙
 
 게시글의 링크는 전부 이 저장소를 가리킨다. 옛 `sangkukzoa-ctrl/assets` 주소는
 `assets-human-only`로 개명되어 리다이렉트로만 열리므로 쓰지 않는다.
 
+- 고정 다운로드: `https://github.com/sangkukzoa-ctrl/JustPDFtoImage/releases/download/pdfimage-latest/JustPDFandImage.apk`
 - 릴리스 페이지: `https://github.com/sangkukzoa-ctrl/JustPDFtoImage/releases/tag/<tag>`
 - 자산 직링크: `https://github.com/sangkukzoa-ctrl/JustPDFtoImage/releases/download/<tag>/<asset>`
 - 버그 제보: `https://github.com/sangkukzoa-ctrl/JustPDFtoImage/issues`

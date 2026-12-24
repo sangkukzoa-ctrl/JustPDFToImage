@@ -7,9 +7,9 @@
   "product_slogan_ko": "PDF를 이미지로, 이미지를 PDF로. 그게 전부입니다.",
   "product_slogan_en": "PDF to images. Images to PDF. Nothing else.",
   "user_requested_action": "Add image-to-PDF so the app converts both ways; rename to Just PDF & Image",
-  "current_phase": "v1_4_0_device_test_partial_pass_pending_remaining_groups",
-  "task_status": "v1_4_0_T1_T5_passed_on_device_naming_and_folder_persistence_fixed",
-  "authorized_next_action": "run_the_remaining_device_checks_T6_T13_then_build_and_sign_v1_4_0_once_the_play_fee_is_secured",
+  "current_phase": "v1_4_0_published_on_github_release",
+  "task_status": "v1_4_0_released_signed_with_the_vault_upload_key",
+  "authorized_next_action": "run_the_remaining_device_checks_T6_T13_against_the_published_v1_4_0_apk",
   "release": {
     "version": "1.3.1",
     "version_code": 5,
@@ -29,16 +29,16 @@
     "verified_build_run_note": "historical run in the legacy repository (now assets-human-only); runs do not migrate",
     "legacy_mirror": null,
     "legacy_mirror_removed": "2026-12-16 — v1.3.1 and v1.3.0 releases and tags deleted from assets-human-only after the blog links were repointed here; the old URLs now return 404 by design",
-    "note": "1.3.1 remains the last published build; GitHub releases stay frozen at v1.3.1",
+    "note": "1.3.1 was the last published build until 2026-12-24. v1.4.0 is now published on GitHub Releases under both a versioned tag and the fixed tag pdfimage-latest; see v1_4_0_release.",
     "next_release": {
       "version": "1.4.0",
       "version_code": 6,
-      "state": "source complete on main; not built, not signed, not published",
-      "channel": "Google Play first upload",
-      "github_release": "none planned — GitHub releases stay frozen at v1.3.1",
-      "blocker": "the Play personal developer registration fee is not secured yet",
-      "signing": "new Play upload key; the v1.3.1 private key is not being recovered",
-      "user_transition_note": "GitHub v1.3.1 installers must uninstall and reinstall once to move to the Play build"
+      "state": "published 2026-12-24",
+      "channel": "GitHub Releases (fixed path pdfimage-latest) + sideload",
+      "github_release": "https://github.com/sangkukzoa-ctrl/JustPDFtoImage/releases/tag/v1.4.0",
+      "blocker": null,
+      "signing": "vault upload key CN=2bornot, O=2bornot, C=KR",
+      "user_transition_note": "the published v1.3.1 APK used a different certificate, so v1.3.1 installers uninstall once; later versions update in place"
     }
   },
   "project_source": {
@@ -110,8 +110,11 @@
     "telemetry": false
   },
   "distribution": {
-    "primary": "Google Play (decision 2026-12-15)",
-    "github_releases": "frozen at v1.3.1; no further GitHub releases planned",
+    "primary": "GitHub Releases with a fixed download path, announced through the Naver blog (user decision 2026-12-24)",
+    "fixed_download_path": "https://github.com/sangkukzoa-ctrl/JustPDFtoImage/releases/download/pdfimage-latest/JustPDFandImage.apk",
+    "fixed_tag": "pdfimage-latest — the release whose assets are replaced on every new build; the URL never changes",
+    "versioned_releases": "v1.4.0 published 2026-12-24; v1.3.1 and v1.3.0 remain as the permanent archive",
+    "google_play": "deferred — the personal developer registration fee is not secured. Not abandoned; revisit when the fee is available.",
     "legacy_links": "none — the v1.3.1 and v1.3.0 releases and tags were deleted from sangkukzoa-ctrl/assets-human-only on 2026-12-16",
     "korean_promotion": "Naver Blog",
     "samsung_galaxy_store": "not pursued after an eligibility problem in the user's account",
@@ -172,25 +175,28 @@
     "aab_signing_approach": "superseded for v1.4.0. Replacing only the signature block of the published v1.3.1 AAB would ship the v1.3.1 payload, which has no image-to-PDF code, so the v1.4.0 AAB is built from source. The signing step itself is unchanged: sign the unsigned AAB with the upload key using jarsigner, then verify the certificate. See HANDOFF/AAB_SIGNING_PROCEDURE.md",
     "old_v130_key_search": "closed 2026-12-15; not being recovered",
     "user_transition_note": "users who installed the GitHub v1.3.1 APK must uninstall and reinstall once when moving to the Play build",
-    "aab_signing_approach_note": "the earlier decision assumed the first Play upload would be v1.3.1. v1.4.0 carries new code, so the input to the signing step changed, not the step"
+    "aab_signing_approach_note": "the earlier decision assumed the first Play upload would be v1.3.1. v1.4.0 carries new code, so the input to the signing step changed, not the step",
+    "v1_4_0_certificate_sha256": "a25c6526c09cc5a2ad2ee2216ad7e595a541e92d426ee2d473ad2162a17e39e8",
+    "v1_3_1_certificate_sha256": "057c247ba3ccc6f7fe11658f75ed7897b21b73185bbf132468897cfc1b82a8d9",
+    "update_compatibility": "v1.4.0 cannot be installed over the published v1.3.1 APK: the certificates differ. One uninstall is required. Every later build is signed with the vault key, so the disruption happens once. Verified 2026-12-24 by comparing the certificate DER of both APKs.",
+    "release_build_path": "sangkukzoa-ctrl/signing-vault workflow 'Build and sign an Android release' (.github/workflows/build-and-sign-apk.yml) clones the public source at a pinned commit, builds, signs with keys/pdfimage-upload.p12 and uploads the signed files as a run artifact. The key never leaves the vault repository."
   },
   "blog": {
     "folder": "blog/",
     "purpose": "published Naver blog posts are versioned in the repository, not only on the blog",
-    "current_post": "blog/naver-post-v1.3.1.md",
+    "current_post": "blog/naver-post-v1.4.0.md",
     "original_post": "blog/naver-post-v1.3.1-original.md",
     "link_policy": "every link points at sangkukzoa-ctrl/JustPDFtoImage; the old sangkukzoa-ctrl/assets paths are not used",
     "links_verified": "2026-12-16: release page, v1.3.1 APK, v1.3.0 APK and the issues page all return HTTP 200",
     "pending_user_action": "choose the v1.4.0 distribution path (A: Google Play / B: GitHub release) and replace the '## 다운로드' section of the draft",
-    "published": "2026-12-16 — the user pasted the updated post into the Naver blog",
-    "draft_v1_4_0": "blog/naver-post-v1.4.0.md — written 2026-12-24, not published",
-    "draft_v1_4_0_state": "body complete; the download section carries both options side by side and must be cut down to one before publishing",
+    "published": "2026-12-16 — v1.3.1 post; 2026-12-24 — v1.4.0 post prepared for publication",
+    "draft_v1_4_0": "blog/naver-post-v1.4.0.md — finalised 2026-12-24 against the published release",
+    "draft_v1_4_0_state": "complete. The download section now carries only the fixed GitHub path; the A/B options and the 'update over v1.3.1' sentence were removed because the certificates differ.",
     "draft_v1_4_0_open_items": [
-      "distribution path not decided, so there is no file to download yet",
-      "the 'update over v1.3.1' sentence holds only for a build signed with the production certificate; confirm the signing identity of the distribution build before keeping it"
+      "paste the post into the Naver blog and record the date"
     ],
     "install_guide": "blog/install-guide-sideload.md — the Korean half is folded into the v1.4.0 draft as its own section; the English half stays in the guide file only",
-    "post_publication_note": "the distribution paragraph still describes GitHub-only direct distribution; revise it when the Play listing goes live"
+    "post_publication_note": "the distribution paragraph describes GitHub-only direct distribution, which is now the actual policy. Revise it if a Play listing ever goes live."
   },
   "migration_closure": {
     "date": "2026-12-16",
@@ -304,9 +310,9 @@
       "T13 PDF-to-image regression"
     ],
     "deferred": "T14 in-place update over v1.3.1 needs the release signature, so it runs after signing",
-    "apk_source": "https://github.com/sangkukzoa-ctrl/JustPDFToImage/actions/runs/51542978522 artifact JPTI-Handoff-CI-Debug-APK",
+    "apk_source": "https://github.com/sangkukzoa-ctrl/JustPDFtoImage/releases/download/pdfimage-latest/JustPDFandImage.apk",
     "apk_bytes": 9149535,
-    "install_note": "the debug APK is signed with the debug key, so v1.3.1 must be uninstalled first; that is expected, not a defect",
+    "install_note": "the published APK is signed with the vault upload key, so v1.3.1 must be uninstalled first. The debug APK from CI is signed with the debug key and is a separate install.",
     "previous_result": "the 2026-12-23 run of the earlier checklist reported T4-1, T4-2 and T4-3 as FAIL (conversion produced nothing). Those three were caused by the file-URI output target, which the folder-picking refactor removed. Re-run on 2026-12-24: all three OK.",
     "executed_date": "2026-12-24",
     "result": {
@@ -315,7 +321,7 @@
       "T4-3_name_field_keeps_user_dots": "OK",
       "T5_list_order_equals_page_order": "OK",
       "user_note": "no other anomaly reported",
-      "remaining": "T6-T13 not run yet; T14 needs the release signature"
+      "remaining": "T6–T13 not run yet. T14 can now run against the published v1.4.0 APK."
     },
     "apk_sha256": "ca9bbba8e6f401b0f8ad786f74e72544f8762a5eed638652e3c1d43cabf993e0"
   },
@@ -350,5 +356,43 @@
     "verified_by": "project/tests/PdfLayoutTest.java — 28 literal assertions plus 25 hostile inputs against 6 invariants",
     "locale_note": "the last-resort word is L10n.t(\"문서\", \"Document\"), so it differs between a Korean phone and the plain-Java CI runner; tests assert the shape of the name, never one language's spelling",
     "extension_fold": "only a tail that matches a format this app knows is folded: pdf, jpg, jpeg, jpe, jfif, png, heic, heif, webp, bmp, gif, tif, tiff, dng, avif. '보고서.v2', '보고서.1.2', 'a.b.c.d.e' and 'v2.0' are user text and survive. The fold exists so that pasting 'invoice.pdf' does not yield 'invoice.pdf.pdf' next to the fixed suffix."
+  },
+  "v1_4_0_release": {
+    "published": "2026-12-24",
+    "tag": "v1.4.0",
+    "url": "https://github.com/sangkukzoa-ctrl/JustPDFtoImage/releases/tag/v1.4.0",
+    "fixed_tag": "pdfimage-latest",
+    "fixed_url": "https://github.com/sangkukzoa-ctrl/JustPDFtoImage/releases/tag/pdfimage-latest",
+    "source_commit": "27a138f94feea6213e54c3d12fec8c214ab47dc2",
+    "built_by": "sangkukzoa-ctrl/signing-vault actions run 51564729338 (success, all 11 steps)",
+    "assets": {
+      "JustPDFandImage-v1.4.0.apk": {
+        "bytes": 8483295,
+        "sha256": "35eaa9f286c420cf31c560964902a3c3d978e777e5d4e38125b1932fc39499f5"
+      },
+      "JustPDFandImage-v1.4.0.aab": {
+        "bytes": 8481438,
+        "sha256": "39bb3a286c03ce815a984449d76f7ca5ef6fb2bb490ab3a72fb0ee72fa028a4e"
+      },
+      "JustPDFandImage-v1.4.0-Source.zip": {
+        "bytes": 232605,
+        "sha256": "35237028f01f353bb67dcb15c4273b9b2d117759f3b5e527d8c2a3184987f0cd"
+      },
+      "SHA256SUMS.txt": {
+        "bytes": 286
+      }
+    },
+    "fixed_asset": {
+      "JustPDFandImage.apk": {
+        "bytes": 8483295,
+        "sha256": "35eaa9f286c420cf31c560964902a3c3d978e777e5d4e38125b1932fc39499f5"
+      }
+    },
+    "signature_schemes": "APK Signature Scheme v2 and v3; v1 (JAR) false",
+    "certificate_dn": "CN=2bornot, O=2bornot, C=KR",
+    "certificate_sha256": "a25c6526c09cc5a2ad2ee2216ad7e595a541e92d426ee2d473ad2162a17e39e8",
+    "key_size_bits": 4096,
+    "urls_verified": "2026-12-24 — release pages, all four versioned assets and the fixed APK all return HTTP 200; the fixed APK and the versioned APK hash identically",
+    "device_test_state": "T1–T5 passed on the 2026-12-24 debug build; T6–T13 not run; T14 (in-place update) is now testable against the published APK"
   }
 }
