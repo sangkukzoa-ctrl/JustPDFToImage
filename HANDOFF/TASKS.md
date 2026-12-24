@@ -1,4 +1,4 @@
-# TASKS — 2026-11-26, updated 2026-12-24 (output folder refactor, plain-Java layout tests, revised checklist)
+# TASKS — 2026-11-26, updated 2026-12-24 (output folder refactor, plain-Java layout tests, revised checklist, second pass after the first device run)
 
 ## Approved active tasks
 **v1.4.0 — image → PDF and the rename to Just PDF & Image.** Source is complete on `main` and compiles.
@@ -44,7 +44,7 @@ the user picks a **folder**, types a **stem**, and the app alone writes the file
 - [x] Added `project/tests/PdfLayoutTest.java`: page geometry, DPI budget, EXIF orientation and the naming invariants, run by plain `javac` in CI with no Android SDK.
 - [x] CI green: run `51435485070` completed/success at `4566c73219` (2026-12-23T20:52Z), all ten steps, none skipped. The earlier `PdfLayout is not public` failure is resolved and proven by the Gradle step passing.
 - [x] Debug APK 9,147,739 bytes, attached to the session and available as the `JPTI-Handoff-CI-Debug-APK` artifact.
-- [ ] Re-run the revised checklist on the device, starting with T4 and T5.
+- [x] Re-ran the revised checklist on the device 2026-12-24. T4-1, T4-2, T4-3 and T5 all OK.
 
 ### Two test defects found by CI, both in the test file
 
@@ -52,6 +52,20 @@ the user picks a **folder**, types a **stem**, and the app alone writes the file
 - `51435268215` — `empty fallback still yields .pdf: expected '문서.pdf', got 'Document.pdf'`. The last-resort word comes from `L10n.t("문서", "Document")`, so it is Korean on a Korean phone and English on the plain-Java runner. The test now asserts the shape of the name, never one language's spelling.
 
 Both were confirmed before the fix by porting `PdfLayout` and every assertion in the test file to Python: 228 checks, 0 failures after the corrections.
+
+## v1.4.0 — second pass after the first device run (2026-12-24)
+
+The first device run of the revised checklist reported T4 and T5 as OK. Three defects the user found
+by inspection were fixed in the same pass.
+
+- [x] **Naming: the extension test was wrong.** `PdfLayout.stripExtensions` treated any tail of five characters or fewer that was alphanumeric and not all digits as an extension, so `보고서.v2` collapsed to `보고서` and `a.b.c.d.e` to `a.b.c.d`. The test is now a whitelist of the formats this app knows: `pdf, jpg, jpeg, jpe, jfif, png, heic, heif, webp, bmp, gif, tif, tiff, dng, avif`. `보고서.v2`, `보고서.1.2`, `a.b.c.d.e` and `v2.0` now survive; `report.jpg` and `보고서.v2.PNG` still fold. Keeping the fold at all is deliberate — without it, pasting `invoice.pdf` into the field would produce `invoice.pdf.pdf` next to the fixed `.pdf` suffix. Removing the fold entirely stays an option if the user prefers it.
+- [x] **Naming: `InputFilter` replaced with `TextWatcher`.** The filter judged each incoming fragment on its own, so typing `.p` and stopping left `.p` in the field. The watcher rewrites the whole field on every change, so a half extension cannot survive.
+- [x] **Output folder persistence.** Both output folders are stored in `SharedPreferences` and restored on launch. A stored folder is reused only after `getPersistedUriPermissions()` confirms the write grant is still live; otherwise it is dropped and the user is asked to pick again. The picker opens at the last folder through `EXTRA_INITIAL_URI`.
+- [x] **`저장 폴더 열기` button on the PDF → image panel.** Tries `ACTION_VIEW` with the folder MIME type first, then falls back to opening the first image inside the folder, two levels deep because each PDF gets its own subfolder. Reports a plain failure message if neither works.
+- [x] CI green: run `51542978522` completed/success at `fcececca6b` (2026-12-24T08:13Z). Debug APK 9,149,535 bytes, sha256 `ca9bbba8e6f401b0f8ad786f74e72544f8762a5eed638652e3c1d43cabf993e0`.
+- [x] APK retrieved from the artifact and verified against the dex: `stripKnownExtensions`, `isKnownExtension` and `getPersistedUriPermissions` are present, and so are the four new Korean UI strings. The earlier v1.4.0 APK contains none of them.
+- [x] Wrote the sideload install path into `HANDOFF/03_RELEASE_AND_SECURITY.md` and `blog/install-guide-sideload.md`.
+- [ ] Run T6–T13 on the device. T1–T5 are done.
 
 ## Blocked / waiting
 - Google Play personal developer registration fee — not secured. Blocks the v1.4.0 build, signing and the first Play upload.

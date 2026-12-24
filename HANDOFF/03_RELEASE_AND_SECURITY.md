@@ -40,6 +40,20 @@ The old one-shot workflows `.github/workflows/pdfimage-release.yml` (v1.3.0) and
 - APK is for side-loading/website download. AAB is for store submission and cannot directly be installed as an ordinary APK.
 - Android sideload/Play Protect/OEM security warnings may appear even for correctly signed APK; never promise no warning.
 
+### Sideload install path — observed on the device 2026-12-24
+
+The exact sequence a user sees when installing an APK that has never been through Play. Recorded from the user's own screenshots; use these labels verbatim in any distribution text.
+
+1. `출처를 알 수 없는 앱 설치` — "승인된 스토어에서 다운로드하지 않은 앱을 설치할 경우 개인정보가 유출되거나 내 데이터가 손실되는 등 보안 상의 문제가 발생할 수 있습니다." → `무시하고 설치` / `설치 안 함`
+2. `Google Play 프로텍트 — 기기 보호를 위해 앱 차단됨` — "Play 프로텍트에서 이 개발자의 앱을 검사한 적이 없으며, 위험할 수 있습니다." → `세부정보 더보기` / `확인`
+3. Expanded detail — "이 앱을 설치하면 기기가 위험에 노출될 수 있습니다. Play 프로텍트에 관해 자세히 알아보세요." → `무시하고 설치하기` / `확인`
+
+Three confirmations are required, and the middle one is the one users abandon: `확인` cancels the install, so the correct button is `세부정보 더보기`.
+
+Screen 2 states the reason directly — the developer's apps have never been scanned, which is what an app with no Play listing looks like. It is not a finding against this app. Whether the number of steps grew compared with earlier Android releases was **not** verified; do not claim that it did. What is verified is the three-screen path above.
+
+Reusable Korean/English install block: `blog/install-guide-sideload.md`. Paste it into the Naver post, the release notes and the README download section whenever an APK is distributed outside Play. Once the app is live on Play this block can be dropped.
+
 ## Privacy and permissions
 - AndroidManifest.xml has no android.permission.INTERNET; no broad MANAGE_EXTERNAL_STORAGE.
 - Android's SAF file and folder pickers handle user-selected input and destination.
