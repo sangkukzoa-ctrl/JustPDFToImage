@@ -127,3 +127,11 @@ Next exact action:
 - No production signing key upload to source control, ChatLLM attachments, logs, or artifact.
 - No APK publication based only on compile success.
 - Do not add PDF+image page merging, JPG↔PNG conversion or PDF encryption without an explicit request. They were considered and deliberately left out of v1.4.0.
+
+## Blog draft v1.4.0 — 2026-12-24
+- [x] Wrote `blog/naver-post-v1.4.0.md` from scratch: the name change, the image-to-PDF feature, the three fixes from the second pass, and both usage flows.
+- [x] Folded the Korean half of `blog/install-guide-sideload.md` into the draft as `## 설치 안내 — 스토어를 거치지 않는 경우`. The English half stays in the guide file; a Naver post does not need it.
+- [x] Registered the draft and the guide in the `blog/README.md` file table.
+- [ ] Decide the distribution path and replace the `## 다운로드` section: A (Google Play) or B (GitHub release + sideload).
+- [ ] Confirm the signing identity of the distribution build before keeping the "update over v1.3.1" sentence. It is false for a debug-signed APK.
+- [ ] Publish, then record the date here.
