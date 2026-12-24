@@ -247,8 +247,8 @@ public class PdfLayoutTest {
                         isTrue("drawn rect has a size: " + tag, dw > 0 && dh > 0);
                         near("aspect survives " + tag,
                                 (double) w / h, dw / dh, 0.002 * ((double) w / h));
-                        boolean cover = kind != PdfLayout.PAGE_IMAGE && fit == PdfLayout.FIT_COVER;
-                        if (cover) {
+                        boolean covers = kind != PdfLayout.PAGE_IMAGE && fit == PdfLayout.FIT_COVER;
+                        if (covers) {
                             isTrue("fill covers the printable area: " + tag,
                                     d[0] <= content[0] + 0.01 && d[2] >= content[2] - 0.01
                                             && d[1] <= content[1] + 0.01 && d[3] >= content[3] - 0.01);
