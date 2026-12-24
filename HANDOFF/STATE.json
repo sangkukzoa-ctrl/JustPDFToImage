@@ -82,7 +82,7 @@
     "installed_signing_key_in_repo": false,
     "build_environment": "GitHub Actions ubuntu-latest",
     "handoff_ci_latest_result": "success",
-    "handoff_ci_run": "https://github.com/sangkukzoa-ctrl/JustPDFToImage/actions/runs/51542978522",
+    "handoff_ci_run": "https://github.com/sangkukzoa-ctrl/JustPDFToImage/actions/runs/51577911712",
     "handoff_ci_artifacts": [
       "JPTI-Handoff-CI-Debug-APK",
       "JPTI-Handoff-CI-Unsigned"
@@ -90,12 +90,13 @@
     "handoff_ci_validations": [
       "PageSelection Java tests",
       "PdfLayout Java tests (geometry, DPI budget, EXIF orientation, file naming)",
+      "PdfLayout 144-combination sweep (3 page kinds x 8 photo shapes x 3 margins x 2 fits) that automates checklist T7/T8",
       "assembleDebug",
       "assembleRelease",
       "bundleRelease"
     ],
     "handoff_ci_trigger": "push to main touching project/** or this workflow, plus workflow_dispatch",
-    "handoff_ci_run_note": "Run 51542978522 completed/success on main at fcececca6b on 2026-12-24T08:13Z. All ten steps passed, none skipped. Debug APK 9,149,535 bytes, sha256 ca9bbba8e6f401b0f8ad786f74e72544f8762a5eed638652e3c1d43cabf993e0, artifact digest 1e2aff7c224e33fba725d084bda872a63cf0ff404d78547dca02c7dda2c9e855.",
+    "handoff_ci_run_note": "Run 51577911712 completed/success on main at 1b37cb904e on 2026-12-24T11:43Z, all ten steps passed. Step 7 now reports 'layout sweep: 144 combinations' and 'PdfLayout tests: PASS (1364 checks)'. The run before it, 51566354274 at 3987180eda, failed at step 7 on a javac error: PdfLayoutTest.main already declared float[] cover at the top, and the sweep declared boolean cover inside the nested loops, which Java rejects. Renamed to covers; no app source touched, so the published v1.4.0 APK is unaffected.",
     "handoff_ci_previous_run_legacy": "https://github.com/sangkukzoa-ctrl/assets/actions/runs/45760970207",
     "handoff_ci_verified_at": "2026-12-24",
     "v1_4_0_debug_apk_bytes": 9149535,
@@ -251,6 +252,7 @@
     "project/tests/*.java sit outside the Gradle test source set, so gradle test does not run them; the handoff CI compiles and runs them with plain javac instead",
     "two naming helpers coexist by design: the image-to-PDF path uses PdfLayout.cleanImageBaseName (strips any extension-like tail), while the PDF-to-image path still uses DocumentStorage.cleanBaseName (strips only a trailing .pdf) from PdfConversionEngine line 92 and OriginalJpegExtractor line 93. Neither is dead code. Unifying them is a cleanup candidate, not a defect",
     "T6-T13 of the revised checklist are still unrun; T1-T5 passed on 2026-12-24",
+    "GitHub Actions minutes are free for this repository because it is public; the 2,000-minute monthly allowance applies to private repositories only. Verified 2026-12-24 through the billing usage API: personal account gross $20.99, discount $21.00, net $0.00; org SiwanHyun gross $12.19, discount $12.19, net $0.00; JustPDFToImage itself used 22 Linux minutes and $0.00 net",
     "the artifact ZIP download returns 401 if the Authorization header is carried across the redirect to productionresultssa*.blob.core.windows.net; request the 302 with allow_redirects=False, then fetch the signed Location URL with no auth header. Verified 2026-12-24, sha256 matched the artifact digest"
   ],
   "v1_4_0": {
