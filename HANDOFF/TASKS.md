@@ -65,7 +65,10 @@ by inspection were fixed in the same pass.
 - [x] CI green: run `51542978522` completed/success at `fcececca6b` (2026-12-24T08:13Z). Debug APK 9,149,535 bytes, sha256 `ca9bbba8e6f401b0f8ad786f74e72544f8762a5eed638652e3c1d43cabf993e0`.
 - [x] APK retrieved from the artifact and verified against the dex: `stripKnownExtensions`, `isKnownExtension` and `getPersistedUriPermissions` are present, and so are the four new Korean UI strings. The earlier v1.4.0 APK contains none of them.
 - [x] Wrote the sideload install path into `HANDOFF/03_RELEASE_AND_SECURITY.md` and `blog/install-guide-sideload.md`.
-- [ ] Run T6–T13 on the device. T1–T5 are done.
+- [x] **T7 and T8 are now automated.** `PdfLayoutTest` sweeps 3 page kinds x 8 photo shapes x 3 margins x 2 fits = 144 combinations, asserting that the aspect ratio never distorts, that fit stays inside the printable area, that fill covers it completely, that the fit-to-image page matches the photo ratio, and that the DPI pixel budget rises with DPI and never exceeds `MAX_PIXELS`. CI prints `layout sweep: 144 combinations` and `PdfLayout tests: PASS (1364 checks)`. Those two groups no longer need a device.
+- [x] **CI went red for one run, then green.** Run `51566354274` at `3987180eda` failed at step 7 with `PdfLayoutTest.java:250: error: variable cover is already defined in method main(String[])`: `main` already declared `float[] cover` at the top, and the sweep declared `boolean cover` inside the nested loops, which Java rejects. Renamed to `covers` in `1b37cb904e`; run `51577911712` is green (2026-12-24T11:43Z). Only the test file changed, so the published v1.4.0 APK is unaffected.
+- [x] **Actions minutes are not a constraint.** This repository is public, so Actions minutes are free and the 2,000-minute monthly allowance does not apply to it. Billing usage API on 2026-12-24: personal account gross $20.99 / discount $21.00 / net $0.00; org `SiwanHyun` gross $12.19 / discount $12.19 / net $0.00; this repository 22 Linux minutes, $0.00 net.
+- [ ] Run T6, T9–T13 on the device. T1–T5 are done; T7 and T8 are covered by CI.
 
 ## Blocked / waiting
 - Google Play personal developer registration fee — not secured. Blocks the v1.4.0 build, signing and the first Play upload.
