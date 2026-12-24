@@ -213,6 +213,90 @@ public class PdfLayoutTest {
                     produced.indexOf('/') < 0 && produced.indexOf('\\') < 0);
         }
 
+        // --- exhaustive sweep: every page kind x fit x margin x photo shape ----
+        // Automated replacement for device checklist T7 (fit vs fill) and T8 (margin).
+        // Every combination must keep the aspect ratio and must either stay inside the
+        // printable area (fit) or cover it completely (fill). A fill that overflows is
+        // clipped by the PDF page box, so the visible result never leaves the page.
+        int[][] shapes = {{4000, 3000}, {3000, 4000}, {4000, 4000}, {6000, 2000},
+                {2000, 6000}, {1, 1}, {12000, 9000}, {1000, 999}};
+        int[] kinds = {PdfLayout.PAGE_A4, PdfLayout.PAGE_LETTER, PdfLayout.PAGE_IMAGE};
+        int[] fits = {PdfLayout.FIT_CONTAIN, PdfLayout.FIT_COVER};
+        int[] margins = {0, 14, 28};
+        int combinations = 0;
+        for (int kind : kinds) {
+            for (int[] shape : shapes) {
+                int w = shape[0];
+                int h = shape[1];
+                int[] page = PdfLayout.pageSize(kind, w, h);
+                isTrue("page is never empty", page[0] > 0 && page[1] > 0);
+                if (kind == PdfLayout.PAGE_IMAGE) {
+                    near("fit-to-image page keeps the photo ratio",
+                            (double) w / h, (double) page[0] / page[1], 0.01);
+                }
+                for (int margin : margins) {
+                    float[] content = PdfLayout.contentRect(page[0], page[1], kind, margin);
+                    isTrue("content rect never collapses",
+                            content[2] - content[0] > 0 && content[3] - content[1] > 0);
+                    for (int fit : fits) {
+                        combinations++;
+                        String tag = kind + "/" + fit + "/" + margin + "/" + w + "x" + h;
+                        float[] d = PdfLayout.drawnRect(content, w, h, kind, fit);
+                        float dw = d[2] - d[0];
+                        float dh = d[3] - d[1];
+                        isTrue("drawn rect has a size: " + tag, dw > 0 && dh > 0);
+                        near("aspect survives " + tag,
+                                (double) w / h, dw / dh, 0.002 * ((double) w / h));
+                        boolean cover = kind != PdfLayout.PAGE_IMAGE && fit == PdfLayout.FIT_COVER;
+                        if (cover) {
+                            isTrue("fill covers the printable area: " + tag,
+                                    d[0] <= content[0] + 0.01 && d[2] >= content[2] - 0.01
+                                            && d[1] <= content[1] + 0.01 && d[3] >= content[3] - 0.01);
+                        } else {
+                            isTrue("fit stays inside the printable area: " + tag,
+                                    d[0] >= content[0] - 0.01 && d[2] <= content[2] + 0.01
+                                            && d[1] >= content[1] - 0.01 && d[3] <= content[3] + 0.01);
+                        }
+                        if (kind == PdfLayout.PAGE_IMAGE) {
+                            near("fit-to-image leaves no side margin: " + tag, 0, d[0] - content[0], 1.0);
+                            near("fit-to-image fills the height: " + tag, content[3] - content[1], dh, 1.0);
+                        }
+                        int p150 = PdfLayout.pixelBudget(d, 150);
+                        int p200 = PdfLayout.pixelBudget(d, 200);
+                        int p300 = PdfLayout.pixelBudget(d, 300);
+                        isTrue("DPI budget rises with DPI: " + tag, p150 <= p200 && p200 <= p300);
+                        isTrue("DPI budget is capped: " + tag, p300 <= PdfLayout.MAX_PIXELS);
+                        isTrue("DPI budget is at least one pixel: " + tag, p150 >= 1);
+                    }
+                }
+            }
+        }
+        eq("the sweep covered every combination",
+                kinds.length * shapes.length * margins.length * fits.length, combinations);
+        System.out.println("layout sweep: " + combinations + " combinations");
+
+        // --- a wider margin always shrinks the printable area -----------------
+        for (int kind : new int[]{PdfLayout.PAGE_A4, PdfLayout.PAGE_LETTER}) {
+            int[] page = PdfLayout.pageSize(kind, 4000, 3000);
+            float[] m0 = PdfLayout.contentRect(page[0], page[1], kind, 0);
+            float[] m5 = PdfLayout.contentRect(page[0], page[1], kind, 14);
+            float[] m10 = PdfLayout.contentRect(page[0], page[1], kind, 28);
+            isTrue("5mm is smaller than none", (m5[2] - m5[0]) < (m0[2] - m0[0]));
+            isTrue("10mm is smaller than 5mm", (m10[2] - m10[0]) < (m5[2] - m5[0]));
+            isTrue("margin is symmetric", Math.abs(m10[0] - (page[0] - m10[2])) < 0.01);
+            isTrue("margin is symmetric vertically", Math.abs(m10[1] - (page[1] - m10[3])) < 0.01);
+        }
+
+        // --- the four EXIF rotations are the only ones that turn a photo ------
+        for (int orientation = 1; orientation <= 8; orientation++) {
+            int[] size = PdfLayout.orientedSize(4000, 3000, orientation);
+            boolean turns = orientation == 5 || orientation == 6 || orientation == 7 || orientation == 8;
+            eq("orientation " + orientation + " width", turns ? 3000 : 4000, size[0]);
+            eq("orientation " + orientation + " height", turns ? 4000 : 3000, size[1]);
+            isTrue("orientation " + orientation + " keeps the pixel count",
+                    (long) size[0] * size[1] == 4000L * 3000L);
+        }
+
         System.out.println("PdfLayout tests: PASS (" + checks + " checks)");
     }
 }
