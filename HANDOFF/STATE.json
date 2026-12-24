@@ -181,8 +181,15 @@
     "original_post": "blog/naver-post-v1.3.1-original.md",
     "link_policy": "every link points at sangkukzoa-ctrl/JustPDFtoImage; the old sangkukzoa-ctrl/assets paths are not used",
     "links_verified": "2026-12-16: release page, v1.3.1 APK, v1.3.0 APK and the issues page all return HTTP 200",
-    "pending_user_action": null,
+    "pending_user_action": "choose the v1.4.0 distribution path (A: Google Play / B: GitHub release) and replace the '## 다운로드' section of the draft",
     "published": "2026-12-16 — the user pasted the updated post into the Naver blog",
+    "draft_v1_4_0": "blog/naver-post-v1.4.0.md — written 2026-12-24, not published",
+    "draft_v1_4_0_state": "body complete; the download section carries both options side by side and must be cut down to one before publishing",
+    "draft_v1_4_0_open_items": [
+      "distribution path not decided, so there is no file to download yet",
+      "the 'update over v1.3.1' sentence holds only for a build signed with the production certificate; confirm the signing identity of the distribution build before keeping it"
+    ],
+    "install_guide": "blog/install-guide-sideload.md — the Korean half is folded into the v1.4.0 draft as its own section; the English half stays in the guide file only",
     "post_publication_note": "the distribution paragraph still describes GitHub-only direct distribution; revise it when the Play listing goes live"
   },
   "migration_closure": {
