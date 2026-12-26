@@ -580,13 +580,7 @@ public final class MainActivity extends Activity {
     }
 
     private void pickPdfs() {
-        Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
-        intent.addCategory(Intent.CATEGORY_OPENABLE);
-        intent.setType("application/pdf");
-        intent.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
-        intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION
-                | Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
-        startActivityForResult(intent, REQUEST_PDFS);
+        chooseSource(false);
     }
 
     private void pickFolder() {
@@ -599,13 +593,51 @@ public final class MainActivity extends Activity {
     }
 
     private void pickImages() {
+        chooseSource(true);
+    }
+
+    /**
+     * Asks which app should supply the files. Android's own document picker is the only source
+     * that can return a durable grant, but it is also the least convenient, so the user decides.
+     */
+    private void chooseSource(boolean images) {
+        final String mime = images ? "image/*" : "application/pdf";
+        final int request = images ? REQUEST_IMAGES : REQUEST_PDFS;
+        String[] labels = images
+                ? new String[]{L10n.t("갤러리 · 사진 앱", "Gallery / photo app"),
+                        L10n.t("파일 관리자", "File manager")}
+                : new String[]{L10n.t("파일 관리자", "File manager"),
+                        L10n.t("다른 앱 (드라이브·다운로드 등)", "Another app (Drive, Downloads...)")};
+        new AlertDialog.Builder(this)
+                .setTitle(L10n.t("어디에서 가져올까요?", "Where should it come from?"))
+                .setItems(labels, (dialog, which) -> {
+                    boolean anyApp = images ? which == 0 : which == 1;
+                    if (anyApp) pickAnyApp(mime, request);
+                    else pickSystemFiles(mime, request);
+                })
+                .setNegativeButton(L10n.t("취소", "Cancel"), null)
+                .show();
+    }
+
+    /** Every installed app that can supply the type: galleries, photo apps, cloud drives. */
+    private void pickAnyApp(String mime, int request) {
+        Intent intent = new Intent(Intent.ACTION_GET_CONTENT);
+        intent.addCategory(Intent.CATEGORY_OPENABLE);
+        intent.setType(mime);
+        intent.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
+        startActivityForResult(Intent.createChooser(intent,
+                L10n.t("앱 선택", "Choose an app")), request);
+    }
+
+    /** The system file picker; the only source that can hand back a durable grant. */
+    private void pickSystemFiles(String mime, int request) {
         Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
         intent.addCategory(Intent.CATEGORY_OPENABLE);
-        intent.setType("image/*");
+        intent.setType(mime);
         intent.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
         intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION
                 | Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
-        startActivityForResult(intent, REQUEST_IMAGES);
+        startActivityForResult(intent, request);
     }
 
     /**
@@ -916,8 +948,10 @@ public final class MainActivity extends Activity {
     private void openOutputFolder() {
         if (outputTree == null) return;
         try {
+            Uri folderDoc = DocumentsContract.buildDocumentUriUsingTree(outputTree,
+                    DocumentsContract.getTreeDocumentId(outputTree));
             Intent folder = new Intent(Intent.ACTION_VIEW);
-            folder.setDataAndType(outputTree, DocumentsContract.Document.MIME_TYPE_DIR);
+            folder.setDataAndType(folderDoc, DocumentsContract.Document.MIME_TYPE_DIR);
             folder.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
             startActivity(folder);
             return;
