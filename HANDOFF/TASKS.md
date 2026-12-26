@@ -1,4 +1,4 @@
-# TASKS — 2026-11-26, updated 2026-12-27 (UniversalQA output verification passed 8/8; the v1.4.0 device checklist and the Play build remain)
+# TASKS — 2026-11-26, updated 2026-12-27 (UniversalQA output verification 8/8; the device checklist is down to 27 items in 7 sessions)
 
 ## Approved active tasks
 **v1.4.0 — image → PDF and the rename to Just PDF & Image.** Source is complete on `main` and compiles.
@@ -44,6 +44,22 @@ The first file-picker package (`JustPDFImage_UniversalQA_TierB_API36_v1.4.0.zip`
 
 - [x] `blog/naver-post-v1.4.0.md` already exists and is written as the publish copy. Re-checked against the repository rather than rewritten: `minSdk 26` is Android 8.0 as the post states, `versionCode 6` / `versionName 1.4.0` match, issues are enabled, and the fixed download URL resolves (HTTP 200, 8,483,295 bytes) with `SHA256SUMS.txt` reporting `35eaa9f2…499f5`, the same hash the post prints.
 - [ ] Publishing the post to Naver is a user action.
+
+### Device checklist — 27 of 52 left, in 7 sessions
+
+`HANDOFF/DEVICE_TEST_v1.4.0.md` holds 52 checks. Sixteen passed on the phone on 2026-12-23 and 2026-12-24 (T1, T2, T3-1..T3-5, T4-1..T4-3, T5-1, T5-2). Nine more were settled by the automation on 2026-12-27: T4-5, T4-6, T6-1, T7-2, T7-4, T9-1, T9-2, T12-1, T13-1.
+
+- [x] `HANDOFF/DEVICE_TEST_REMAINING_v1.4.0.md` written. It carries only the 27 that are left, grouped into seven sessions A–G, each with the original pass criteria quoted.
+- [ ] A — three photos: per-image delete, `.JPG` paste, order repeat, fit without cropping, no stretching, size shown, completion message and Open PDF (T3-6, T4-4, T5-3, T7-1, T7-5, T9-4, T11-5).
+- [ ] B — fill, margins, landscape fit, 300 DPI zoom (T7-3, T8-1, T8-2, T9-3).
+- [ ] C — landscape photo, screenshot PNG, gallery comparison (T6-2, T6-3, T6-4).
+- [ ] D — 20 photos of 12 MP or more, progress, page count, leaving the app mid-run (T10-1..T10-4).
+- [ ] E — cancel mid-run, cancel the picker, duplicate name, unreadable format (T11-1..T11-4).
+- [ ] F — PDF to JPG, page range `1,3-5`, embedded JPEG extraction, several PDFs at once (T13-2..T13-5).
+- [ ] G — airplane mode (T12-2).
+- [ ] T14 still needs the release signature before it can run at all.
+
+**Why T9-2 is settled but not identical.** The automated run measured 29,842 / 44,337 / 78,950 bytes from one 720×720 page, not from the three photos the checklist describes. The ordering the checklist asks about (300 > 200 > 150) is proven; the absolute numbers are not the ones the checklist's table was meant to collect.
 
 ## v1.4.0 — image → PDF (source complete 2026-12-24)
 
@@ -111,7 +127,7 @@ by inspection were fixed in the same pass.
 - [ ] Run T6, T9–T13 on the device. T1–T5 are done; T7 and T8 are covered by CI.
 
 ## Blocked / waiting
-- UniversalQA output verification is complete (8/8). What still needs a human on a real phone is the part the emulator cannot speak for: the Play Protect install flow and the remaining T6/T9–T13 items in `HANDOFF/DEVICE_TEST_v1.4.0.md`.
+- Device checklist — 27 of 52 left, in seven sessions. See `HANDOFF/DEVICE_TEST_REMAINING_v1.4.0.md`. Nothing here blocks anything else; it is the last gate before the blog post.
 - Google Play personal developer registration fee — not secured. Blocks the v1.4.0 build, signing and the first Play upload.
 - Play requires 12 testers for a 14-day closed test on new personal accounts, plus a Privacy Policy URL even for an app that collects nothing.
 
