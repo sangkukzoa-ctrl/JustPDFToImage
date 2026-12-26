@@ -1,9 +1,37 @@
-# TASKS — 2026-11-26, updated 2026-12-24 (output folder refactor, plain-Java layout tests, revised checklist, second pass after the first device run)
+# TASKS — 2026-11-26, updated 2026-12-27 (UniversalQA screen verification passed 7/7; the file-picker package is waiting on a user run)
 
 ## Approved active tasks
 **v1.4.0 — image → PDF and the rename to Just PDF & Image.** Source is complete on `main` and compiles.
 The on-device checklist and the AAB signing procedure are both written and waiting to be executed.
 Build, signing and publication are **blocked**: the Google Play personal developer registration fee is not secured yet.
+
+## UniversalQA automated verification — 2026-12-27
+
+Two external packages test the published v1.4.0 APK without a human driving the phone. They are built here and run by the user on Windows through UniversalQA Station 2.2.6. Neither package lives in this repository; the results are recorded here and in `STATE.json`.
+
+**What these packages do not cover.** They assert what the UI shows. They do not check the file size at each DPI, the EXIF rotation result, the page content of the written PDF, or the bytes on disk. Those stay on the device checklist.
+
+### Screen verification — PASS 7/7
+
+- [x] `JustPDFImage_UniversalQA_TierA_API36_v1.4.0_r4.zip`, SHA-256 `d63dcbbd0c54feb9477e26281a45006ae077de93f862cec1c50b9d3014a0d94e`.
+- [x] Run 2026-12-27 00:55:09 → 00:59:47 (4 min 38 s), `ANDROID_BOOTED`, 7 of 7 PASS, 0 FAIL, 0 ERROR, 0 BLOCKED, 100 steps.
+- [x] Cases: `c1-pdf-panel-top`, `c2-pdf-panel-bottom`, `c3-mode-switch`, `c4-image-panel-sweep`, `c6-format-toggle`, `c7-privacy-dialog`, `c8-rotation-state`.
+- [x] `c4` verifier recorded 19 of 19. `03   Page settings` was found in `sweep-1` through `sweep-4`, so the header was covered across four dumps rather than grazed once.
+- [x] logcat across the seven cases: about 1.47 million lines, zero app-level errors.
+- [ ] The run used the build immediately before the final ZIP. The only difference is `os.path.abspath` on the two verifier paths plus an exit-2 guard when the case output directory is missing; `job.json` parses identically. The final ZIP was not re-run and does not need to be.
+
+**Why r2 failed and r4 does not.** r2 scrolled a fixed two swipes. Measured on the r2 dumps, the panel moves 346 px per swipe, which puts `03   Page settings` at y≈2002 in the resting state — 82 px below the 1920 viewport. One swipe brings it to y=1656 and a second pushes it back off the top, so a fixed count either misses it or overshoots it depending on load. r4 removes the count: six 350 px swipes with a dump after each, judged on the union of all seven dumps.
+
+### File-picker verification — waiting on a user run
+
+- [ ] `JustPDFImage_UniversalQA_TierB_API36_v1.4.0.zip`, SHA-256 `114508d290706052cf76a96b61af70deba2044267c398f24c2c9d1ad05849df8`. Four cases: `b1-pdf-picker-entry`, `b2-name-field-extension`, `b3-folder-picker-cancel`, `b4-picker-package-identity`.
+- [ ] Run it through Station `START_HERE.cmd` and return `QA_REPORT_STATION_*.zip`.
+- [x] Checked before handing it over: none of the four cases contains a swipe step, so the r4 scroll fix cannot affect this package. Every target is inside the viewport — `Image → PDF` y=527, `Add PDFs` y=867, `No PDFs selected.` y=984, `Choose output folder` y=1340, `No output folder selected.` y=1454, the name-field hint y=1553.
+
+### Blog post v1.4.0 — verified 2026-12-27
+
+- [x] `blog/naver-post-v1.4.0.md` already exists and is written as the publish copy. Re-checked against the repository rather than rewritten: `minSdk 26` is Android 8.0 as the post states, `versionCode 6` / `versionName 1.4.0` match, issues are enabled, and the fixed download URL resolves (HTTP 200, 8,483,295 bytes) with `SHA256SUMS.txt` reporting `35eaa9f2…499f5`, the same hash the post prints.
+- [ ] Publishing the post to Naver is a user action.
 
 ## v1.4.0 — image → PDF (source complete 2026-12-24)
 
@@ -71,6 +99,7 @@ by inspection were fixed in the same pass.
 - [ ] Run T6, T9–T13 on the device. T1–T5 are done; T7 and T8 are covered by CI.
 
 ## Blocked / waiting
+- UniversalQA file-picker package — built and handed over, waiting on the user to run it and return the report.
 - Google Play personal developer registration fee — not secured. Blocks the v1.4.0 build, signing and the first Play upload.
 - Play requires 12 testers for a 14-day closed test on new personal accounts, plus a Privacy Policy URL even for an app that collects nothing.
 
