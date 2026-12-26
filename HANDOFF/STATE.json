@@ -9,7 +9,7 @@
   "user_requested_action": "Add image-to-PDF so the app converts both ways; rename to Just PDF & Image",
   "current_phase": "v1_4_0_published_on_github_release",
   "task_status": "v1_4_0_released_signed_with_the_vault_upload_key",
-  "authorized_next_action": "run_the_remaining_device_checks_T6_T13_and_the_TierB_picker_package_against_the_published_v1_4_0_apk",
+  "authorized_next_action": "run_the_remaining_device_checks_T6_T9_T13_against_the_published_v1_4_0_apk",
   "release": {
     "version": "1.3.1",
     "version_code": 5,
@@ -251,7 +251,7 @@
     "the hardcoded footer version string is now 1.4.0 and must be bumped with app/build.gradle",
     "project/tests/*.java sit outside the Gradle test source set, so gradle test does not run them; the handoff CI compiles and runs them with plain javac instead",
     "two naming helpers coexist by design: the image-to-PDF path uses PdfLayout.cleanImageBaseName (strips any extension-like tail), while the PDF-to-image path still uses DocumentStorage.cleanBaseName (strips only a trailing .pdf) from PdfConversionEngine line 92 and OriginalJpegExtractor line 93. Neither is dead code. Unifying them is a cleanup candidate, not a defect",
-    "T6-T13 of the revised checklist are still unrun; T1-T5 passed on 2026-12-24. The UniversalQA screen package (2026-12-27) now covers the UI layer of T6-T13 automatically, but it asserts only what is on screen. File size at each DPI, the EXIF rotation result and the written PDF bytes still need the device run",
+    "T6-T13 of the revised checklist are still unrun; T1-T5 passed on 2026-12-24. The UniversalQA screen package (2026-12-27, 7/7) covers the UI layer of T6-T13 automatically, and the output verification suite (2026-12-27, 8/8) now covers page order, EXIF rotation, fit/cover scaling, per-DPI pixel size and per-DPI file size from the written files themselves. What is left for a real phone is the Play Protect install flow and the T6/T9-T13 items that depend on the physical device rather than on the app's output.",
     "GitHub Actions minutes are free for this repository because it is public; the 2,000-minute monthly allowance applies to private repositories only. Verified 2026-12-24 through the billing usage API: personal account gross $20.99, discount $21.00, net $0.00; org SiwanHyun gross $12.19, discount $12.19, net $0.00; JustPDFToImage itself used 22 Linux minutes and $0.00 net",
     "the artifact ZIP download returns 401 if the Authorization header is carried across the redirect to productionresultssa*.blob.core.windows.net; request the 302 with allow_redirects=False, then fetch the signed Location URL with no auth header. Verified 2026-12-24, sha256 matched the artifact digest"
   ],
@@ -400,7 +400,7 @@
   "universalqa": {
     "tool": "UniversalQA Station 2.2.6 (external, user-run on Windows; not part of this repository)",
     "purpose": "automated UI verification of the published v1.4.0 APK; replaces part of the manual on-device checklist, not all of it",
-    "scope_limit": "these packages assert what the UI shows. They do not verify conversion output: file size at each DPI, EXIF rotation result, PDF page content, or the actual bytes written. Those stay on the device checklist.",
+    "scope_limit": "the screen package (tier_a) asserts only what the UI shows. The output verification suite (output_verification) goes further: it pulls the written PDF and PNG back off the device and parses them, so page order, EXIF rotation, fit/cover placement, per-DPI pixel size and per-DPI file size are measured rather than assumed. Neither package speaks for the physical device: the Play Protect install flow and the T6/T9-T13 items in HANDOFF/DEVICE_TEST_v1.4.0.md still need a human on a real phone.",
     "tier_a": {
       "name": "screen verification (file name says TierA)",
       "package": "JustPDFImage_UniversalQA_TierA_API36_v1.4.0_r4.zip",
@@ -431,8 +431,8 @@
       "after_first_swipe": "03 Page settings y=1656, Paper size y=1745",
       "after_six_swipes": "04 Create PDF y=1126, Ready y=1436, Privacy notice reached"
     },
-    "tier_b": {
-      "name": "system file picker verification (file name says TierB)",
+    "tier_b_superseded": {
+      "name": "first system file picker package (never executed)",
       "package": "JustPDFImage_UniversalQA_TierB_API36_v1.4.0.zip",
       "package_sha256": "114508d290706052cf76a96b61af70deba2044267c398f24c2c9d1ad05849df8",
       "cases": [
@@ -442,8 +442,75 @@
         "b4-picker-package-identity"
       ],
       "executed": false,
-      "pending": "the user runs the package through Station START_HERE.cmd and returns QA_REPORT_STATION_*.zip",
+      "superseded_by": "output_verification below",
+      "reason": "it asserted only what the picker showed. The suite that replaced it also verifies the written PDF and PNG, which is the part the screen and picker packages cannot see.",
       "scroll_check": "no swipe step exists in any of the four cases, so the r4 scroll fix cannot affect this package. Every target sits inside the viewport: Image to PDF y=527, Add PDFs y=867, No PDFs selected y=984, Choose output folder y=1340, No output folder selected y=1454, name field hint y=1553."
+    },
+    "output_verification": {
+      "name": "output verification, 8 cases (PDF and PNG written by the app, then parsed)",
+      "package": "JustPDFImage_QA_v5_20261227.zip",
+      "package_bytes": 8425165,
+      "package_sha256": "736b2983b3209c3cfcf7e60b3dc7308d8e79359608c6de8c193d45f88026c172",
+      "revision": "v1.4.0-output-api36-2026-12-27e",
+      "api_levels": [
+        36
+      ],
+      "apk_sha256": "35eaa9f286c420cf31c560964902a3c3d978e777e5d4e38125b1932fc39499f5",
+      "run": "2026-12-27T04:52:56+09:00 to 05:15:46, 22 min 51 s, environment ANDROID_BOOTED",
+      "report": "QA_REPORT_STATION_20261227_045256_112731.zip",
+      "report_inner_sha256": "ebaf698618389e17118393594eb722485309d32df0f646ca819cd90c43dcd380",
+      "report_inner_bytes": 27226979,
+      "result": "8 of 8 PASS, 0 FAIL, 0 ERROR, 0 BLOCKED, 264 steps",
+      "cases": {
+        "b1-pdf-accumulate": {
+          "status": "PASS",
+          "steps": 17
+        },
+        "b2-folder-picker": {
+          "status": "PASS",
+          "steps": 17
+        },
+        "o1-image-order": {
+          "status": "PASS",
+          "steps": 48
+        },
+        "o2-exif-rotate": {
+          "status": "PASS",
+          "steps": 38
+        },
+        "o3-fill-cover": {
+          "status": "PASS",
+          "steps": 36
+        },
+        "o4a-dpi150": {
+          "status": "PASS",
+          "steps": 37
+        },
+        "o4b-dpi200": {
+          "status": "PASS",
+          "steps": 34
+        },
+        "o4c-dpi300": {
+          "status": "PASS",
+          "steps": 37
+        }
+      },
+      "verifier_checks": "26 checks, 26 passed, 0 failed (order 6, page 4, fill 7, dpi 3 at each of 150/200/300)",
+      "measurements": {
+        "page_order": "3 page objects on a 595x842 A4, image sizes [280x180, 300x200, 320x240] in the declared order",
+        "exif_rotation": "page 421x842, image 100x200, portrait source upright",
+        "cover": "matrix [8420, 0, 0, 842, -3912.5, 0]; spans x -3912.5..4507.5, y 0..842 on a 595x842 page; wider than the page and cropped, centred, full height",
+        "dpi": "PNG 1500x1500 / 2000x2000 / 3000x3000 at 150/200/300 DPI",
+        "dpi_file_bytes": {
+          "150": 29842,
+          "200": 44337,
+          "300": 78950
+        }
+      },
+      "logcat": "1,557,573 lines across the eight cases, zero FATAL EXCEPTION, ANR in or E AndroidRuntime",
+      "history": "v3 failed 7 of 8 (multi-line assert_text compared as one string, no /sdcard folder created in the non-PDF cases, too few swipes for the scrollable panels). v4 fixed those and passed 7 of 8; the single failure o3-fill-cover was a verifier false positive that read the page transform cm instead of the image-placement matrix. v5 tracks the CTM stack and the suite is 8 of 8.",
+      "verifier_known_limitation": "checks is a module-level list, so calling main() twice in one process accumulates the pass count. The runner starts a fresh process per verify_host, so suite results are unaffected. Fix before reusing the verifier as a batch tool.",
+      "what_this_does_not_cover": "the Play Protect install flow and the remaining T6/T9-T13 items in HANDOFF/DEVICE_TEST_v1.4.0.md still need a human on a real phone"
     }
   }
 }

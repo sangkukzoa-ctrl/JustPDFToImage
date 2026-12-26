@@ -1,4 +1,4 @@
-# TASKS — 2026-11-26, updated 2026-12-27 (UniversalQA screen verification passed 7/7; the file-picker package is waiting on a user run)
+# TASKS — 2026-11-26, updated 2026-12-27 (UniversalQA output verification passed 8/8; the v1.4.0 device checklist and the Play build remain)
 
 ## Approved active tasks
 **v1.4.0 — image → PDF and the rename to Just PDF & Image.** Source is complete on `main` and compiles.
@@ -22,11 +22,23 @@ Two external packages test the published v1.4.0 APK without a human driving the 
 
 **Why r2 failed and r4 does not.** r2 scrolled a fixed two swipes. Measured on the r2 dumps, the panel moves 346 px per swipe, which puts `03   Page settings` at y≈2002 in the resting state — 82 px below the 1920 viewport. One swipe brings it to y=1656 and a second pushes it back off the top, so a fixed count either misses it or overshoots it depending on load. r4 removes the count: six 350 px swipes with a dump after each, judged on the union of all seven dumps.
 
-### File-picker verification — waiting on a user run
+### Output verification — PASS 8/8 (v5, 2026-12-27)
 
-- [ ] `JustPDFImage_UniversalQA_TierB_API36_v1.4.0.zip`, SHA-256 `114508d290706052cf76a96b61af70deba2044267c398f24c2c9d1ad05849df8`. Four cases: `b1-pdf-picker-entry`, `b2-name-field-extension`, `b3-folder-picker-cancel`, `b4-picker-package-identity`.
-- [ ] Run it through Station `START_HERE.cmd` and return `QA_REPORT_STATION_*.zip`.
-- [x] Checked before handing it over: none of the four cases contains a swipe step, so the r4 scroll fix cannot affect this package. Every target is inside the viewport — `Image → PDF` y=527, `Add PDFs` y=867, `No PDFs selected.` y=984, `Choose output folder` y=1340, `No output folder selected.` y=1454, the name-field hint y=1553.
+The first file-picker package (`JustPDFImage_UniversalQA_TierB_API36_v1.4.0.zip`, SHA-256 `114508d2…49df8`, four picker cases) was never run. It was superseded by a suite that also verifies the written output, which is the part the screen package cannot see.
+
+- [x] `JustPDFImage_QA_v5_20261227.zip`, 8,425,165 bytes, SHA-256 `736b2983b3209c3cfcf7e60b3dc7308d8e79359608c6de8c193d45f88026c172`. Revision `v1.4.0-output-api36-2026-12-27e`, API 36 only, 8 cases, 264 steps, APK `35eaa9f2…499f5`.
+- [x] Run 2026-12-27 04:52:56 → 05:15:46 (22 min 51 s), `ANDROID_BOOTED`, 8 of 8 PASS, 0 FAIL, 0 ERROR, 0 BLOCKED, 264 steps. Report `QA_REPORT_STATION_20261227_045256_112731.zip`; inner `QA_REPORT.zip` SHA-256 `ebaf6986…dcd380`, 27,226,979 bytes.
+- [x] Cases and steps: `b1-pdf-accumulate` 17, `b2-folder-picker` 17, `o1-image-order` 48, `o2-exif-rotate` 38, `o3-fill-cover` 36, `o4a-dpi150` 37, `o4b-dpi200` 34, `o4c-dpi300` 37.
+- [x] Output verifier: 26 checks, 26 passed, 0 failed — order 6, page 4, fill 7, dpi 3 at each of 150/200/300.
+- [x] Page order: 3 page objects on a 595×842 A4, image sizes `[280×180, 300×200, 320×240]` in the declared order.
+- [x] EXIF rotation: page 421×842, image 100×200 — the portrait source came out upright, not sideways.
+- [x] Cover: placement matrix `[8420, 0, 0, 842, -3912.5, 0]`, spanning x −3912.5…4507.5 and y 0…842 on a 595×842 page. Wider than the page and cropped, centred, full height — not letterboxed.
+- [x] DPI: PNG 1500×1500 / 2000×2000 / 3000×3000, pulled at 29,842 / 44,337 / 78,950 bytes. The per-DPI file-size criterion is now measured, not assumed.
+- [x] logcat across the eight cases: 1,557,573 lines, zero `FATAL EXCEPTION`, `ANR in` or `E AndroidRuntime`.
+
+**How the suite got here.** v3 failed 7 of 8: multi-line `assert_text` values were compared as one string, the non-PDF cases never created the `/sdcard` folder they wrote into, and the scrollable panels needed more swipes than the fixed count. v4 fixed those and passed 7 of 8; the single failure, `o3-fill-cover`, was the verifier's fault — it read the page transform `cm` instead of the image-placement matrix. v5 tracks the CTM stack, so `o3` scores 7 of 7 and the suite is 8 of 8.
+
+**Known limitation in the verifier.** `checks` is a module-level list, so calling `main()` twice in one process accumulates the pass count (6 → 10 → 17 → 20 → 23 → 26 when six cases ran in one process). The runner starts a fresh process per `verify_host`, so suite results are unaffected. Fix this before reusing the verifier as a batch tool.
 
 ### Blog post v1.4.0 — verified 2026-12-27
 
@@ -99,7 +111,7 @@ by inspection were fixed in the same pass.
 - [ ] Run T6, T9–T13 on the device. T1–T5 are done; T7 and T8 are covered by CI.
 
 ## Blocked / waiting
-- UniversalQA file-picker package — built and handed over, waiting on the user to run it and return the report.
+- UniversalQA output verification is complete (8/8). What still needs a human on a real phone is the part the emulator cannot speak for: the Play Protect install flow and the remaining T6/T9–T13 items in `HANDOFF/DEVICE_TEST_v1.4.0.md`.
 - Google Play personal developer registration fee — not secured. Blocks the v1.4.0 build, signing and the first Play upload.
 - Play requires 12 testers for a 14-day closed test on new personal accounts, plus a Privacy Policy URL even for an app that collects nothing.
 
