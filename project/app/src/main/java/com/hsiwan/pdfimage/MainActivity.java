@@ -30,6 +30,7 @@ import android.view.WindowManager;
 import android.widget.AdapterView;
 import android.widget.ArrayAdapter;
 import android.widget.Button;
+import android.widget.CheckBox;
 import android.widget.EditText;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
@@ -71,6 +72,12 @@ public final class MainActivity extends Activity {
     private static final String PREFS = "jpti-prefs";
     private static final String KEY_IMAGE_TREE = "imageTree";
     private static final String KEY_PDF_TREE = "pdfTree";
+    /** The source the user picked last, and whether the question should stop being asked. */
+    private static final String KEY_SRC_IMAGES = "sourceImages";
+    private static final String KEY_SRC_PDFS = "sourcePdfs";
+    private static final String KEY_SRC_REMEMBER = "sourceRemember";
+    private static final String SRC_ANY_APP = "anyApp";
+    private static final String SRC_FILES = "files";
 
     private static final int ACCENT = Color.rgb(10, 128, 124);
     private static final int BACKGROUND = Color.rgb(244, 247, 251);
@@ -268,6 +275,7 @@ public final class MainActivity extends Activity {
         selectedText.setLineSpacing(dp(3), 1.0f);
         filesCard.addView(selectedText, space(-1, -2, 0, 12));
         selectButton.setOnClickListener(v -> pickPdfs());
+        selectButton.setOnLongClickListener(v -> { chooseSource(false, true); return true; });
         clearButton.setOnClickListener(v -> { selected.clear(); refreshSelected(); refreshEnabled(); });
 
         LinearLayout saveCard = card();
@@ -409,6 +417,7 @@ public final class MainActivity extends Activity {
         imageListBox.setOrientation(LinearLayout.VERTICAL);
         filesCard.addView(imageListBox, new LinearLayout.LayoutParams(-1, -2));
         imageAddButton.setOnClickListener(v -> pickImages());
+        imageAddButton.setOnLongClickListener(v -> { chooseSource(true, true); return true; });
         imageClearButton.setOnClickListener(v -> {
             images.clear();
             refreshImageList();
@@ -596,27 +605,76 @@ public final class MainActivity extends Activity {
         chooseSource(true);
     }
 
+    private void chooseSource(boolean images) {
+        chooseSource(images, false);
+    }
+
     /**
      * Asks which app should supply the files. Android's own document picker is the only source
      * that can return a durable grant, but it is also the least convenient, so the user decides.
+     * The answer can be remembered; a long press on the add button asks again and lets the user
+     * clear it, so nobody gets locked into a choice they made once.
      */
-    private void chooseSource(boolean images) {
+    private void chooseSource(boolean images, boolean forceAsk) {
         final String mime = images ? "image/*" : "application/pdf";
         final int request = images ? REQUEST_IMAGES : REQUEST_PDFS;
-        String[] labels = images
+        final String key = images ? KEY_SRC_IMAGES : KEY_SRC_PDFS;
+        final SharedPreferences prefs = getSharedPreferences(PREFS, MODE_PRIVATE);
+        String saved = prefs.getString(key, null);
+        if (!forceAsk && saved != null && prefs.getBoolean(KEY_SRC_REMEMBER, false)) {
+            if (SRC_ANY_APP.equals(saved)) pickAnyApp(mime, request);
+            else pickSystemFiles(mime, request);
+            return;
+        }
+
+        final String[] labels = images
                 ? new String[]{L10n.t("갤러리 · 사진 앱", "Gallery / photo app"),
                         L10n.t("파일 관리자", "File manager")}
                 : new String[]{L10n.t("파일 관리자", "File manager"),
                         L10n.t("다른 앱 (드라이브·다운로드 등)", "Another app (Drive, Downloads...)")};
-        new AlertDialog.Builder(this)
+        // In image mode the first row is the app chooser; in PDF mode the first row is the file manager.
+        final boolean[] anyAppRow = images ? new boolean[]{true, false} : new boolean[]{false, true};
+
+        final int side = dp(20);
+        final AlertDialog[] holder = new AlertDialog[1];
+
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setPadding(0, dp(6), 0, 0);
+
+        final CheckBox remember = new CheckBox(this);
+        remember.setText(L10n.t("다시 묻지 않기", "Don't ask again"));
+        remember.setChecked(prefs.getBoolean(KEY_SRC_REMEMBER, false));
+        remember.setTextColor(DARK);
+        remember.setTextSize(14);
+        remember.setPadding(side, dp(12), side, dp(12));
+
+        for (int i = 0; i < labels.length; i++) {
+            final int which = i;
+            TextView row = new TextView(this);
+            row.setText(labels[i]);
+            row.setTextColor(DARK);
+            row.setTextSize(16);
+            row.setPadding(side, dp(15), side, dp(15));
+            row.setOnClickListener(v -> {
+                prefs.edit()
+                        .putBoolean(KEY_SRC_REMEMBER, remember.isChecked())
+                        .putString(key, anyAppRow[which] ? SRC_ANY_APP : SRC_FILES)
+                        .apply();
+                if (holder[0] != null) holder[0].dismiss();
+                if (anyAppRow[which]) pickAnyApp(mime, request);
+                else pickSystemFiles(mime, request);
+            });
+            box.addView(row);
+        }
+        box.addView(remember);
+
+        holder[0] = new AlertDialog.Builder(this)
                 .setTitle(L10n.t("어디에서 가져올까요?", "Where should it come from?"))
-                .setItems(labels, (dialog, which) -> {
-                    boolean anyApp = images ? which == 0 : which == 1;
-                    if (anyApp) pickAnyApp(mime, request);
-                    else pickSystemFiles(mime, request);
-                })
+                .setView(box)
                 .setNegativeButton(L10n.t("취소", "Cancel"), null)
-                .show();
+                .create();
+        holder[0].show();
     }
 
     /** Every installed app that can supply the type: galleries, photo apps, cloud drives. */
