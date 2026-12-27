@@ -233,8 +233,8 @@ public final class MainActivity extends Activity {
         body.addView(imagePanel, new LinearLayout.LayoutParams(-1, -2));
         buildImagePanel(imagePanel);
 
-        TextView footer = label(L10n.t("100% 오프라인 · 저장소 전체 접근 권한 불필요 · 광고/추적 없음\n버전 1.4.0",
-                "100% offline · No broad storage access · No ads or tracking\nVersion 1.4.0"), 12, MUTED, false);
+        TextView footer = label(L10n.t("100% 오프라인 · 저장소 전체 접근 권한 불필요 · 광고/추적 없음\n버전 1.4.1",
+                "100% offline · No broad storage access · No ads or tracking\nVersion 1.4.1"), 12, MUTED, false);
         footer.setGravity(Gravity.CENTER);
         footer.setLineSpacing(dp(4), 1f);
         body.addView(footer, space(-1, -2, 0, 8));
