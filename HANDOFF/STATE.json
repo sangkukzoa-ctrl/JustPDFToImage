@@ -7,9 +7,9 @@
   "product_slogan_ko": "PDF를 이미지로, 이미지를 PDF로. 그게 전부입니다.",
   "product_slogan_en": "PDF to images. Images to PDF. Nothing else.",
   "user_requested_action": "Add image-to-PDF so the app converts both ways; rename to Just PDF & Image",
-  "current_phase": "v1_4_4_app_chooser_fix_authorized",
-  "task_status": "v1.4.3 released and blog published; v1.4.4 app-chooser fix scoped and authorized on 2026-12-27, no code change committed yet",
-  "authorized_next_action": "implement v1.4.4: set Intent.EXTRA_AUTO_LAUNCH_SINGLE_CHOICE=false on both chooser intents in MainActivity.java, bump to versionCode 10 / versionName 1.4.4, build and sign through the signing-vault workflow, publish v1.4.4 and swap pdfimage-latest, add UniversalQA chooser cases",
+  "current_phase": "v1_4_4_released",
+  "task_status": "v1.4.4 released 2026-12-27 (versionCode 10); app-chooser fix shipped, pdfimage-latest swapped",
+  "authorized_next_action": "verify the v1.4.4 app chooser on the user's device, then build the UniversalQA v6 bundle with chooser cases and write the v1.4.4 blog draft",
   "release": {
     "version": "1.3.1",
     "version_code": 5,
@@ -62,8 +62,8 @@
     "pdfbox_android": "2.0.27.0",
     "materialization_run": "https://github.com/sangkukzoa-ctrl/assets/actions/runs/45760764079",
     "materialization_run_note": "historical run in the legacy repository (now assets-human-only)",
-    "version_name": "1.4.0",
-    "version_code": 6,
+    "version_name": "1.4.4",
+    "version_code": 10,
     "source_files": [
       "MainActivity.java",
       "PdfConversionEngine.java",
@@ -257,7 +257,7 @@
     "T6-T13 of the revised checklist are still unrun; T1-T5 passed on 2026-12-24. The UniversalQA screen package (2026-12-27, 7/7) covers the UI layer of T6-T13 automatically, and the output verification suite (2026-12-27, 8/8) now covers page order, EXIF rotation, fit/cover scaling, per-DPI pixel size and per-DPI file size from the written files themselves. What is left for a real phone is the Play Protect install flow and the T6/T9-T13 items that depend on the physical device rather than on the app's output.",
     "GitHub Actions minutes are free for this repository because it is public; the 2,000-minute monthly allowance applies to private repositories only. Verified 2026-12-24 through the billing usage API: personal account gross $20.99, discount $21.00, net $0.00; org SiwanHyun gross $12.19, discount $12.19, net $0.00; JustPDFToImage itself used 22 Linux minutes and $0.00 net",
     "the artifact ZIP download returns 401 if the Authorization header is carried across the redirect to productionresultssa*.blob.core.windows.net; request the 302 with allow_redirects=False, then fetch the signed Location URL with no auth header. Verified 2026-12-24, sha256 matched the artifact digest",
-    "v1.4.3 wraps ACTION_GET_CONTENT in Intent.createChooser, but the system app chooser still does not appear on the device: DocumentsUI is the only handler for ACTION_GET_CONTENT, so Android auto-launches it. The documented route is the hamburger icon at the top-left of the picker. v1.4.3 has no user-visible change over v1.4.2 Root cause confirmed 2026-12-27 from AOSP: ChooserActivity.shouldAutoLaunchSingleChoice() defaults EXTRA_AUTO_LAUNCH_SINGLE_CHOICE to true and Intent.createChooser() does not set it, so a single handler is auto-launched. Setting the extra to false is the v1.4.4 fix."
+    "v1.4.4 sets Intent.EXTRA_AUTO_LAUNCH_SINGLE_CHOICE=false on both chooser intents (pickPdfs, pickImages). Public constant since API 29, so Android 8-9 still auto-launch the single handler. Device confirmation of the chooser on the user's phone is pending."
   ],
   "v1_4_0": {
     "date": "2026-12-24",
@@ -677,13 +677,52 @@
     "qa_plan": "UniversalQA: assert_package cannot name the framework package 'android' because its regex requires a dotted package name, and picker_select only accepts allowlisted packages. Assert the chooser with assert_node on the chooser title, tap_text the 'Files' row, then keep the existing picker_select step. Add one PDF case and one image case.",
     "qa_report_note": "QA_REPORT_STATION_20261227_045256_112731.zip ran the v1.4.0 build (job JustPDFImage_QA_v5_20261227.zip, revision v1.4.0-output-api36-2026-12-27e, APK sha256 35eaa9f2...), not v1.4.3. Its 8/8 PASS is evidence for v1.4.0 only. The report's b1 case shows PickActivity opening directly right after Add PDFs, which is the v1.4.0 OPEN_DOCUMENT path.",
     "open_items": [
-      "code change in MainActivity.java",
-      "commit and push",
-      "signing-vault release build (workflow 'Build and sign an Android release', version 1.4.4, source_ref main)",
-      "v1.4.4 release and pdfimage-latest asset swap",
       "QA v6 bundle with chooser cases",
       "STATE.json and blog draft for 1.4.4",
       "blog/naver-post-v1.4.3.txt line 111 says '위의 업데이트 안내' while the published post says '아래의 구버전 사용자 안내'"
+    ],
+    "done_items": [
+      "code change in MainActivity.java (commit 754bdb538b)",
+      "commit and push",
+      "handoff CI run 52080467860 success",
+      "signing-vault release build run 52080652234 success",
+      "v1.4.4 release and pdfimage-latest asset swap",
+      "STATE.json updated"
     ]
+  },
+  "v1_4_4_release": {
+    "published": "2026-12-27",
+    "tag": "v1.4.4",
+    "url": "https://github.com/sangkukzoa-ctrl/JustPDFtoImage/releases/tag/v1.4.4",
+    "source_commit": "754bdb538bedc31523860bf8131df88a0842a707",
+    "built_by": "sangkukzoa-ctrl/signing-vault actions run 52080652234 (success, all 11 steps)",
+    "handoff_ci_run": "52080467860 (success)",
+    "change": "Intent.EXTRA_AUTO_LAUNCH_SINGLE_CHOICE=false on the chooser intents in pickPdfs() and pickImages(); versionCode 10, versionName 1.4.4, footer version string 1.4.4",
+    "assets": {
+      "JustPDFandImage-v1.4.4.apk": {
+        "bytes": 8483295,
+        "sha256": "c845f2ab8dd621eaaece14edc1704ab35c37fa715b254a15445e7171a15b4c0e"
+      },
+      "JustPDFandImage-v1.4.4.aab": {
+        "bytes": 8482154,
+        "sha256": "9c14aa9b9512c633973a876a55d69b5f876faee713c564f84e6eea9b0203ce70"
+      },
+      "JustPDFandImage-v1.4.4-Source.zip": {
+        "bytes": 65942273,
+        "sha256": "db87d0c88c928607981cb8a0c76856fa7c23fdf15950bde76b573446c65f2723"
+      },
+      "SHA256SUMS.txt": {
+        "bytes": 286
+      }
+    },
+    "fixed_asset": {
+      "JustPDFandImage.apk": {
+        "bytes": 8483295,
+        "sha256": "c845f2ab8dd621eaaece14edc1704ab35c37fa715b254a15445e7171a15b4c0e"
+      }
+    },
+    "certificate_sha256": "a25c6526c09cc5a2ad2ee2216ad7e595a541e92d426ee2d473ad2162a17e39e8",
+    "urls_verified": "2026-12-27 — release pages, all four versioned assets and the fixed APK return HTTP 200; the fixed APK and the versioned APK hash identically",
+    "device_result": "not yet tested on the user's phone"
   }
 }
