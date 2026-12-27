@@ -584,6 +584,10 @@ public final class MainActivity extends Activity {
         intent.addCategory(Intent.CATEGORY_OPENABLE);
         intent.setType("application/pdf");
         intent.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
+        // DocumentsUI reads EXTRA_INITIAL_URI for GET_CONTENT too (picker/ActionHandler
+        // initLocation), so the browser opens at Downloads instead of the last folder.
+        Uri start = startFolder();
+        if (start != null) intent.putExtra(DocumentsContract.EXTRA_INITIAL_URI, start);
         startActivityForResult(intent, REQUEST_PDFS);
     }
 
@@ -601,25 +605,9 @@ public final class MainActivity extends Activity {
         intent.addCategory(Intent.CATEGORY_OPENABLE);
         intent.setType("image/*");
         intent.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
-        startActivityForResult(intent, REQUEST_IMAGES);
-    }
-
-    /**
-     * Fallback / direct system file picker with Downloads as the starting folder.
-     * Kept for callers that need EXTRA_INITIAL_URI; standard picking uses ACTION_GET_CONTENT
-     * so Android's ResolverActivity shows the "Always / Just once" app chooser directly.
-     */
-    @SuppressWarnings("unused")
-    private void pickSystemFiles(String mime, int request) {
-        Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
-        intent.addCategory(Intent.CATEGORY_OPENABLE);
-        intent.setType(mime);
-        intent.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
-        intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION
-                | Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
         Uri start = startFolder();
         if (start != null) intent.putExtra(DocumentsContract.EXTRA_INITIAL_URI, start);
-        startActivityForResult(intent, request);
+        startActivityForResult(intent, REQUEST_IMAGES);
     }
 
     /** Downloads, one level under the storage root, and only if this phone has that provider. */
