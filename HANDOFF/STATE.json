@@ -7,9 +7,9 @@
   "product_slogan_ko": "PDF를 이미지로, 이미지를 PDF로. 그게 전부입니다.",
   "product_slogan_en": "PDF to images. Images to PDF. Nothing else.",
   "user_requested_action": "Add image-to-PDF so the app converts both ways; rename to Just PDF & Image",
-  "current_phase": "v1_4_3_published_blog_posted_and_closed",
-  "task_status": "v1_4_3_released_signed_with_the_vault_upload_key",
-  "authorized_next_action": "none — v1.4.3 is released, the blog post is published, and the user is moving on to another program",
+  "current_phase": "v1_4_4_app_chooser_fix_authorized",
+  "task_status": "v1.4.3 released and blog published; v1.4.4 app-chooser fix scoped and authorized on 2026-12-27, no code change committed yet",
+  "authorized_next_action": "implement v1.4.4: set Intent.EXTRA_AUTO_LAUNCH_SINGLE_CHOICE=false on both chooser intents in MainActivity.java, bump to versionCode 10 / versionName 1.4.4, build and sign through the signing-vault workflow, publish v1.4.4 and swap pdfimage-latest, add UniversalQA chooser cases",
   "release": {
     "version": "1.3.1",
     "version_code": 5,
@@ -133,7 +133,8 @@
     ]
   },
   "outstanding_user_approved_work": [
-    "v1_4_0_build_and_sign"
+    "v1_4_0_build_and_sign",
+    "v1_4_4_app_chooser_fix"
   ],
   "proposed_tasks_not_authorized": [],
   "automation_or_agent_enabled": false,
@@ -256,7 +257,7 @@
     "T6-T13 of the revised checklist are still unrun; T1-T5 passed on 2026-12-24. The UniversalQA screen package (2026-12-27, 7/7) covers the UI layer of T6-T13 automatically, and the output verification suite (2026-12-27, 8/8) now covers page order, EXIF rotation, fit/cover scaling, per-DPI pixel size and per-DPI file size from the written files themselves. What is left for a real phone is the Play Protect install flow and the T6/T9-T13 items that depend on the physical device rather than on the app's output.",
     "GitHub Actions minutes are free for this repository because it is public; the 2,000-minute monthly allowance applies to private repositories only. Verified 2026-12-24 through the billing usage API: personal account gross $20.99, discount $21.00, net $0.00; org SiwanHyun gross $12.19, discount $12.19, net $0.00; JustPDFToImage itself used 22 Linux minutes and $0.00 net",
     "the artifact ZIP download returns 401 if the Authorization header is carried across the redirect to productionresultssa*.blob.core.windows.net; request the 302 with allow_redirects=False, then fetch the signed Location URL with no auth header. Verified 2026-12-24, sha256 matched the artifact digest",
-    "v1.4.3 wraps ACTION_GET_CONTENT in Intent.createChooser, but the system app chooser still does not appear on the device: DocumentsUI is the only handler for ACTION_GET_CONTENT, so Android auto-launches it. The documented route is the hamburger icon at the top-left of the picker. v1.4.3 has no user-visible change over v1.4.2"
+    "v1.4.3 wraps ACTION_GET_CONTENT in Intent.createChooser, but the system app chooser still does not appear on the device: DocumentsUI is the only handler for ACTION_GET_CONTENT, so Android auto-launches it. The documented route is the hamburger icon at the top-left of the picker. v1.4.3 has no user-visible change over v1.4.2 Root cause confirmed 2026-12-27 from AOSP: ChooserActivity.shouldAutoLaunchSingleChoice() defaults EXTRA_AUTO_LAUNCH_SINGLE_CHOICE to true and Intent.createChooser() does not set it, so a single handler is auto-launched. Setting the extra to false is the v1.4.4 fix."
   ],
   "v1_4_0": {
     "date": "2026-12-24",
@@ -662,5 +663,27 @@
     "blog_text": "blog/naver-post-v1.4.3.txt",
     "blog_published": "2026-12-27 — user published the post; repository copy matches the published text",
     "release_notes_corrected": "2026-12-27 — the v1.4.3 and pdfimage-latest release notes no longer claim the app chooser appears; they state the chooser was attempted but the system file picker still opens directly, and point to the hamburger icon"
+  },
+  "v1_4_4_plan": {
+    "date": "2026-12-27",
+    "goal": "Make the standard Android system app chooser appear when adding PDFs or images. The user wants the system default chooser (the one with Always / Just once), not an in-app gallery/file button and not a chooser row injected with EXTRA_INITIAL_INTENTS. The EXTRA_INITIAL_INTENTS idea was dropped on 2026-12-27.",
+    "root_cause": "AOSP ChooserActivity.shouldAutoLaunchSingleChoice() reads Intent.EXTRA_AUTO_LAUNCH_SINGLE_CHOICE with a default of true, and ResolverActivity.maybeAutolaunchIfSingleTarget() starts the single target and finishes. Intent.createChooser() does not set that extra, so when only one handler exists (DocumentsUI on the emulator and on the user's phone) the chooser is skipped. v1.4.3 wrapped ACTION_GET_CONTENT in createChooser but did not set the extra.",
+    "fix": "MainActivity.pickPdfs() line 594 and pickImages() line 614: put Intent.EXTRA_AUTO_LAUNCH_SINGLE_CHOICE=false on the Intent returned by Intent.createChooser(...) before startActivityForResult.",
+    "api_note": "EXTRA_AUTO_LAUNCH_SINGLE_CHOICE is a public constant since API 29. minSdk 26 means Android 8-9 ignore the extra and still auto-launch the single handler.",
+    "version_bump": [
+      "project/app/build.gradle: versionCode 9 -> 10, versionName '1.4.3' -> '1.4.4'",
+      "MainActivity.java lines 229-230: footer version string 1.4.3 -> 1.4.4"
+    ],
+    "qa_plan": "UniversalQA: assert_package cannot name the framework package 'android' because its regex requires a dotted package name, and picker_select only accepts allowlisted packages. Assert the chooser with assert_node on the chooser title, tap_text the 'Files' row, then keep the existing picker_select step. Add one PDF case and one image case.",
+    "qa_report_note": "QA_REPORT_STATION_20261227_045256_112731.zip ran the v1.4.0 build (job JustPDFImage_QA_v5_20261227.zip, revision v1.4.0-output-api36-2026-12-27e, APK sha256 35eaa9f2...), not v1.4.3. Its 8/8 PASS is evidence for v1.4.0 only. The report's b1 case shows PickActivity opening directly right after Add PDFs, which is the v1.4.0 OPEN_DOCUMENT path.",
+    "open_items": [
+      "code change in MainActivity.java",
+      "commit and push",
+      "signing-vault release build (workflow 'Build and sign an Android release', version 1.4.4, source_ref main)",
+      "v1.4.4 release and pdfimage-latest asset swap",
+      "QA v6 bundle with chooser cases",
+      "STATE.json and blog draft for 1.4.4",
+      "blog/naver-post-v1.4.3.txt line 111 says '위의 업데이트 안내' while the published post says '아래의 구버전 사용자 안내'"
+    ]
   }
 }
