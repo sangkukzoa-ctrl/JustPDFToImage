@@ -19,6 +19,7 @@ import android.graphics.drawable.GradientDrawable;
 import android.net.Uri;
 import android.os.Bundle;
 import android.provider.DocumentsContract;
+import android.provider.MediaStore;
 import android.provider.OpenableColumns;
 import android.text.Editable;
 import android.text.TextUtils;
@@ -233,8 +234,8 @@ public final class MainActivity extends Activity {
         body.addView(imagePanel, new LinearLayout.LayoutParams(-1, -2));
         buildImagePanel(imagePanel);
 
-        TextView footer = label(L10n.t("100% 오프라인 · 저장소 전체 접근 권한 불필요 · 광고/추적 없음\n버전 1.4.1",
-                "100% offline · No broad storage access · No ads or tracking\nVersion 1.4.1"), 12, MUTED, false);
+        TextView footer = label(L10n.t("100% 오프라인 · 저장소 전체 접근 권한 불필요 · 광고/추적 없음\n버전 1.4.2",
+                "100% offline · No broad storage access · No ads or tracking\nVersion 1.4.2"), 12, MUTED, false);
         footer.setGravity(Gravity.CENTER);
         footer.setLineSpacing(dp(4), 1f);
         body.addView(footer, space(-1, -2, 0, 8));
@@ -622,8 +623,9 @@ public final class MainActivity extends Activity {
         final SharedPreferences prefs = getSharedPreferences(PREFS, MODE_PRIVATE);
         String saved = prefs.getString(key, null);
         if (!forceAsk && saved != null && prefs.getBoolean(KEY_SRC_REMEMBER, false)) {
-            if (SRC_ANY_APP.equals(saved)) pickAnyApp(mime, request);
-            else pickSystemFiles(mime, request);
+            if (!SRC_ANY_APP.equals(saved)) pickSystemFiles(mime, request);
+            else if (images) pickGallery(request);
+            else pickAnyApp(mime, request);
             return;
         }
 
@@ -662,8 +664,9 @@ public final class MainActivity extends Activity {
                         .putString(key, anyAppRow[which] ? SRC_ANY_APP : SRC_FILES)
                         .apply();
                 if (holder[0] != null) holder[0].dismiss();
-                if (anyAppRow[which]) pickAnyApp(mime, request);
-                else pickSystemFiles(mime, request);
+                if (!anyAppRow[which]) pickSystemFiles(mime, request);
+                else if (images) pickGallery(request);
+                else pickAnyApp(mime, request);
             });
             box.addView(row);
         }
@@ -677,10 +680,29 @@ public final class MainActivity extends Activity {
         holder[0].show();
     }
 
-    /** Every installed app that can supply the type: galleries, photo apps, cloud drives. */
+    /**
+     * The system photo picker. It is the only source that shows a photo grid instead of a file
+     * browser, and it closes with a single tap. ACTION_GET_CONTENT cannot reach it: the photo
+     * picker registers only android.provider.action.PICK_IMAGES, so an image GET_CONTENT
+     * request is answered by the document picker. That is why the gallery row and the
+     * file-manager row used to open the same screen.
+     */
+    private void pickGallery(int request) {
+        Intent picker = new Intent(MediaStore.ACTION_PICK_IMAGES);
+        picker.setType("image/*");
+        picker.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
+        picker.putExtra(MediaStore.EXTRA_PICK_IMAGES_MAX, 50);
+        if (picker.resolveActivity(getPackageManager()) != null) {
+            startActivityForResult(picker, request);
+            return;
+        }
+        // Android 10 and older ship no photo picker; fall back to the app chooser.
+        pickAnyApp("image/*", request);
+    }
+
+    /** Every installed app that can supply the type: cloud drives, download managers, viewers. */
     private void pickAnyApp(String mime, int request) {
         Intent intent = new Intent(Intent.ACTION_GET_CONTENT);
-        intent.addCategory(Intent.CATEGORY_OPENABLE);
         intent.setType(mime);
         intent.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
         startActivityForResult(Intent.createChooser(intent,
@@ -695,7 +717,18 @@ public final class MainActivity extends Activity {
         intent.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
         intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION
                 | Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
+        // The picker reopens wherever it was left last time, and climbing out of a deep folder
+        // takes a stack of back presses. Starting at Downloads keeps cancelling to one or two.
+        Uri start = startFolder();
+        if (start != null) intent.putExtra(DocumentsContract.EXTRA_INITIAL_URI, start);
         startActivityForResult(intent, request);
+    }
+
+    /** Downloads, one level under the storage root, and only if this phone has that provider. */
+    private Uri startFolder() {
+        if (getPackageManager().resolveContentProvider(
+                "com.android.externalstorage.documents", 0) == null) return null;
+        return Uri.parse("content://com.android.externalstorage.documents/document/primary%3ADownload");
     }
 
     /**
