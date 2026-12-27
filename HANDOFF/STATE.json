@@ -7,9 +7,9 @@
   "product_slogan_ko": "PDF를 이미지로, 이미지를 PDF로. 그게 전부입니다.",
   "product_slogan_en": "PDF to images. Images to PDF. Nothing else.",
   "user_requested_action": "Add image-to-PDF so the app converts both ways; rename to Just PDF & Image",
-  "current_phase": "v1_4_3_published_and_wrapped_up",
+  "current_phase": "v1_4_3_published_blog_posted_and_closed",
   "task_status": "v1_4_3_released_signed_with_the_vault_upload_key",
-  "authorized_next_action": "none — v1.4.3 is published and documented; the user is moving on to another program",
+  "authorized_next_action": "none — v1.4.3 is released, the blog post is published, and the user is moving on to another program",
   "release": {
     "version": "1.3.1",
     "version_code": 5,
@@ -198,7 +198,8 @@
     ],
     "install_guide": "blog/install-guide-sideload.md — the Korean half is folded into the v1.4.0 draft as its own section; the English half stays in the guide file only",
     "post_publication_note": "the distribution paragraph describes GitHub-only direct distribution, which is now the actual policy. Revise it if a Play listing ever goes live.",
-    "draft_v1_4_3_state": "complete — published text uses the user's condensed user-facing changelog; the picker guidance is the hamburger icon in the system file picker"
+    "draft_v1_4_3_state": "published 2026-12-27 — the repository copy matches the published text; no further blog work is open",
+    "published_v1_4_3": "2026-12-27 — the user published the v1.4.3 post. The published text is blog/naver-post-v1.4.3.txt: blank lines between paragraphs were condensed for readability, the v1.4.3 change was merged into v1.4.2 as 'v1.4.2~1.4.3' (it was already in v1.4.2 and is closer to usage guidance than a change), the picker guidance became a common note under '사용 방법', and '구버전 사용자 안내' moved after the install section."
   },
   "migration_closure": {
     "date": "2026-12-16",
@@ -658,6 +659,8 @@
     "change": "ACTION_GET_CONTENT wrapped in Intent.createChooser for both pickers; version string bumped to 1.4.3 (versionCode 9)",
     "device_result": "the app chooser still does not appear; the system file picker opens directly. The hamburger icon at its top-left switches to gallery / file manager providers",
     "blog_post": "blog/naver-post-v1.4.3.md",
-    "blog_text": "blog/naver-post-v1.4.3.txt"
+    "blog_text": "blog/naver-post-v1.4.3.txt",
+    "blog_published": "2026-12-27 — user published the post; repository copy matches the published text",
+    "release_notes_corrected": "2026-12-27 — the v1.4.3 and pdfimage-latest release notes no longer claim the app chooser appears; they state the chooser was attempted but the system file picker still opens directly, and point to the hamburger icon"
   }
 }
