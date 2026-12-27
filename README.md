@@ -3,8 +3,8 @@
 Android utility by **2bornot**. Converts PDF pages to PNG/JPEG offline, extracts original JPEG streams without re-encoding, and combines images into a single PDF.
 
 - Package: `com.hsiwan.pdfimage`
-- Current source version: `1.4.0` (versionCode 6) — not yet built or published
-- Last published version: `1.3.1` (versionCode 5)
+- Current source version: `1.4.3` (versionCode 9)
+- Last published version: `1.4.3` (versionCode 9)
 - Free, no ads, no account, no `INTERNET` permission, fully offline
 - Korean / English
 
@@ -18,7 +18,7 @@ Android utility by **2bornot**. Converts PDF pages to PNG/JPEG offline, extracts
 
 ## Distribution
 
-Google Play is the primary channel. GitHub releases are frozen at `v1.3.1`. The Play build is signed with a separate upload key kept in a private signing vault, never in this repository.
+GitHub releases are the current channel. The fixed download URL is `https://github.com/sangkukzoa-ctrl/JustPDFtoImage/releases/download/pdfimage-latest/JustPDFandImage.apk`; versioned releases are tagged `v1.4.3` and earlier. Google Play registration is postponed until the fee is secured. Release builds are signed in a private signing vault (`signing-vault`), never in this repository.
 
 An APK distributed outside Play triggers three Android confirmations before it installs. The exact screens, the button to press on each, and a reusable Korean/English block for the blog and release notes are in [`blog/install-guide-sideload.md`](blog/install-guide-sideload.md).
 
