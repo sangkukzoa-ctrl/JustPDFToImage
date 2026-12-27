@@ -1,3 +1,21 @@
+# Just PDF & Image v1.4.4 — by 2bornot
+
+## 한국어
+
+- 파일을 추가할 때 표준 안드로이드 앱 선택 창(항상 / 한 번만)이 뜨도록 고쳤습니다. `Intent.createChooser`가 만든 인텐트에 `Intent.EXTRA_AUTO_LAUNCH_SINGLE_CHOICE=false`를 넣었습니다. 처리할 앱이 하나뿐일 때 선택 창을 건너뛰는 안드로이드 기본 동작을 끄는 값입니다.
+- PDF 추가와 이미지 추가 모두 같은 방식입니다.
+- Android 10(API 29) 이상에서 적용됩니다. Android 8~9는 시스템이 이 값을 무시하고 이전처럼 바로 엽니다.
+- versionCode 10 / versionName 1.4.4. 패키지명과 서명은 그대로입니다.
+
+## English
+
+- Adding files now shows the standard Android app chooser (Always / Just once). The chooser intent carries `Intent.EXTRA_AUTO_LAUNCH_SINGLE_CHOICE=false`, which turns off Android's default of skipping the chooser when only one handler exists.
+- Both the PDF picker and the image picker use it.
+- Applies on Android 10 (API 29) and later. Android 8-9 ignore the extra and open the single handler directly as before.
+- versionCode 10 / versionName 1.4.4. Package name and signing identity unchanged.
+
+---
+
 # Just PDF & Image v1.4.0 — by 2bornot
 
 ## 한국어
