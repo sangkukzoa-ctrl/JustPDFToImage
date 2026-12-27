@@ -226,8 +226,8 @@ public final class MainActivity extends Activity {
         body.addView(imagePanel, new LinearLayout.LayoutParams(-1, -2));
         buildImagePanel(imagePanel);
 
-        TextView footer = label(L10n.t("100% 오프라인 · 저장소 전체 접근 권한 불필요 · 광고/추적 없음\n버전 1.4.2",
-                "100% offline · No broad storage access · No ads or tracking\nVersion 1.4.2"), 12, MUTED, false);
+        TextView footer = label(L10n.t("100% 오프라인 · 저장소 전체 접근 권한 불필요 · 광고/추적 없음\n버전 1.4.3",
+                "100% offline · No broad storage access · No ads or tracking\nVersion 1.4.3"), 12, MUTED, false);
         footer.setGravity(Gravity.CENTER);
         footer.setLineSpacing(dp(4), 1f);
         body.addView(footer, space(-1, -2, 0, 8));
@@ -588,7 +588,10 @@ public final class MainActivity extends Activity {
         // initLocation), so the browser opens at Downloads instead of the last folder.
         Uri start = startFolder();
         if (start != null) intent.putExtra(DocumentsContract.EXTRA_INITIAL_URI, start);
-        startActivityForResult(intent, REQUEST_PDFS);
+        // createChooser is what makes the system app chooser appear. Calling GET_CONTENT
+        // directly lets the device's default handler (usually the document picker) open
+        // straight away, with no chooser and no Always / Just once.
+        startActivityForResult(Intent.createChooser(intent, L10n.t("앱 선택", "Choose an app")), REQUEST_PDFS);
     }
 
     private void pickFolder() {
@@ -607,7 +610,8 @@ public final class MainActivity extends Activity {
         intent.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
         Uri start = startFolder();
         if (start != null) intent.putExtra(DocumentsContract.EXTRA_INITIAL_URI, start);
-        startActivityForResult(intent, REQUEST_IMAGES);
+        // Same as pickPdfs: without createChooser the default handler opens directly.
+        startActivityForResult(Intent.createChooser(intent, L10n.t("앱 선택", "Choose an app")), REQUEST_IMAGES);
     }
 
     /** Downloads, one level under the storage root, and only if this phone has that provider. */
