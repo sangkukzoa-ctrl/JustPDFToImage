@@ -19,7 +19,6 @@ import android.graphics.drawable.GradientDrawable;
 import android.net.Uri;
 import android.os.Bundle;
 import android.provider.DocumentsContract;
-import android.provider.MediaStore;
 import android.provider.OpenableColumns;
 import android.text.Editable;
 import android.text.TextUtils;
@@ -31,7 +30,6 @@ import android.view.WindowManager;
 import android.widget.AdapterView;
 import android.widget.ArrayAdapter;
 import android.widget.Button;
-import android.widget.CheckBox;
 import android.widget.EditText;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
@@ -73,12 +71,6 @@ public final class MainActivity extends Activity {
     private static final String PREFS = "jpti-prefs";
     private static final String KEY_IMAGE_TREE = "imageTree";
     private static final String KEY_PDF_TREE = "pdfTree";
-    /** The source the user picked last, and whether the question should stop being asked. */
-    private static final String KEY_SRC_IMAGES = "sourceImages";
-    private static final String KEY_SRC_PDFS = "sourcePdfs";
-    private static final String KEY_SRC_REMEMBER = "sourceRemember";
-    private static final String SRC_ANY_APP = "anyApp";
-    private static final String SRC_FILES = "files";
 
     private static final int ACCENT = Color.rgb(10, 128, 124);
     private static final int BACKGROUND = Color.rgb(244, 247, 251);
@@ -276,7 +268,6 @@ public final class MainActivity extends Activity {
         selectedText.setLineSpacing(dp(3), 1.0f);
         filesCard.addView(selectedText, space(-1, -2, 0, 12));
         selectButton.setOnClickListener(v -> pickPdfs());
-        selectButton.setOnLongClickListener(v -> { chooseSource(false, true); return true; });
         clearButton.setOnClickListener(v -> { selected.clear(); refreshSelected(); refreshEnabled(); });
 
         LinearLayout saveCard = card();
@@ -418,7 +409,6 @@ public final class MainActivity extends Activity {
         imageListBox.setOrientation(LinearLayout.VERTICAL);
         filesCard.addView(imageListBox, new LinearLayout.LayoutParams(-1, -2));
         imageAddButton.setOnClickListener(v -> pickImages());
-        imageAddButton.setOnLongClickListener(v -> { chooseSource(true, true); return true; });
         imageClearButton.setOnClickListener(v -> {
             images.clear();
             refreshImageList();
@@ -590,7 +580,11 @@ public final class MainActivity extends Activity {
     }
 
     private void pickPdfs() {
-        chooseSource(false);
+        Intent intent = new Intent(Intent.ACTION_GET_CONTENT);
+        intent.addCategory(Intent.CATEGORY_OPENABLE);
+        intent.setType("application/pdf");
+        intent.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
+        startActivityForResult(intent, REQUEST_PDFS);
     }
 
     private void pickFolder() {
@@ -603,113 +597,19 @@ public final class MainActivity extends Activity {
     }
 
     private void pickImages() {
-        chooseSource(true);
-    }
-
-    private void chooseSource(boolean images) {
-        chooseSource(images, false);
-    }
-
-    /**
-     * Asks which app should supply the files. Android's own document picker is the only source
-     * that can return a durable grant, but it is also the least convenient, so the user decides.
-     * The answer can be remembered; a long press on the add button asks again and lets the user
-     * clear it, so nobody gets locked into a choice they made once.
-     */
-    private void chooseSource(boolean images, boolean forceAsk) {
-        final String mime = images ? "image/*" : "application/pdf";
-        final int request = images ? REQUEST_IMAGES : REQUEST_PDFS;
-        final String key = images ? KEY_SRC_IMAGES : KEY_SRC_PDFS;
-        final SharedPreferences prefs = getSharedPreferences(PREFS, MODE_PRIVATE);
-        String saved = prefs.getString(key, null);
-        if (!forceAsk && saved != null && prefs.getBoolean(KEY_SRC_REMEMBER, false)) {
-            if (!SRC_ANY_APP.equals(saved)) pickSystemFiles(mime, request);
-            else if (images) pickGallery(request);
-            else pickAnyApp(mime, request);
-            return;
-        }
-
-        final String[] labels = images
-                ? new String[]{L10n.t("갤러리 · 사진 앱", "Gallery / photo app"),
-                        L10n.t("파일 관리자", "File manager")}
-                : new String[]{L10n.t("파일 관리자", "File manager"),
-                        L10n.t("다른 앱 (드라이브·다운로드 등)", "Another app (Drive, Downloads...)")};
-        // In image mode the first row is the app chooser; in PDF mode the first row is the file manager.
-        final boolean[] anyAppRow = images ? new boolean[]{true, false} : new boolean[]{false, true};
-
-        final int side = dp(20);
-        final AlertDialog[] holder = new AlertDialog[1];
-
-        LinearLayout box = new LinearLayout(this);
-        box.setOrientation(LinearLayout.VERTICAL);
-        box.setPadding(0, dp(6), 0, 0);
-
-        final CheckBox remember = new CheckBox(this);
-        remember.setText(L10n.t("다시 묻지 않기", "Don't ask again"));
-        remember.setChecked(prefs.getBoolean(KEY_SRC_REMEMBER, false));
-        remember.setTextColor(DARK);
-        remember.setTextSize(14);
-        remember.setPadding(side, dp(12), side, dp(12));
-
-        for (int i = 0; i < labels.length; i++) {
-            final int which = i;
-            TextView row = new TextView(this);
-            row.setText(labels[i]);
-            row.setTextColor(DARK);
-            row.setTextSize(16);
-            row.setPadding(side, dp(15), side, dp(15));
-            row.setOnClickListener(v -> {
-                prefs.edit()
-                        .putBoolean(KEY_SRC_REMEMBER, remember.isChecked())
-                        .putString(key, anyAppRow[which] ? SRC_ANY_APP : SRC_FILES)
-                        .apply();
-                if (holder[0] != null) holder[0].dismiss();
-                if (!anyAppRow[which]) pickSystemFiles(mime, request);
-                else if (images) pickGallery(request);
-                else pickAnyApp(mime, request);
-            });
-            box.addView(row);
-        }
-        box.addView(remember);
-
-        holder[0] = new AlertDialog.Builder(this)
-                .setTitle(L10n.t("어디에서 가져올까요?", "Where should it come from?"))
-                .setView(box)
-                .setNegativeButton(L10n.t("취소", "Cancel"), null)
-                .create();
-        holder[0].show();
-    }
-
-    /**
-     * The system photo picker. It is the only source that shows a photo grid instead of a file
-     * browser, and it closes with a single tap. ACTION_GET_CONTENT cannot reach it: the photo
-     * picker registers only android.provider.action.PICK_IMAGES, so an image GET_CONTENT
-     * request is answered by the document picker. That is why the gallery row and the
-     * file-manager row used to open the same screen.
-     */
-    private void pickGallery(int request) {
-        Intent picker = new Intent(MediaStore.ACTION_PICK_IMAGES);
-        picker.setType("image/*");
-        picker.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
-        picker.putExtra(MediaStore.EXTRA_PICK_IMAGES_MAX, 50);
-        if (picker.resolveActivity(getPackageManager()) != null) {
-            startActivityForResult(picker, request);
-            return;
-        }
-        // Android 10 and older ship no photo picker; fall back to the app chooser.
-        pickAnyApp("image/*", request);
-    }
-
-    /** Every installed app that can supply the type: cloud drives, download managers, viewers. */
-    private void pickAnyApp(String mime, int request) {
         Intent intent = new Intent(Intent.ACTION_GET_CONTENT);
-        intent.setType(mime);
+        intent.addCategory(Intent.CATEGORY_OPENABLE);
+        intent.setType("image/*");
         intent.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
-        startActivityForResult(Intent.createChooser(intent,
-                L10n.t("앱 선택", "Choose an app")), request);
+        startActivityForResult(intent, REQUEST_IMAGES);
     }
 
-    /** The system file picker; the only source that can hand back a durable grant. */
+    /**
+     * Fallback / direct system file picker with Downloads as the starting folder.
+     * Kept for callers that need EXTRA_INITIAL_URI; standard picking uses ACTION_GET_CONTENT
+     * so Android's ResolverActivity shows the "Always / Just once" app chooser directly.
+     */
+    @SuppressWarnings("unused")
     private void pickSystemFiles(String mime, int request) {
         Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
         intent.addCategory(Intent.CATEGORY_OPENABLE);
@@ -717,8 +617,6 @@ public final class MainActivity extends Activity {
         intent.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
         intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION
                 | Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
-        // The picker reopens wherever it was left last time, and climbing out of a deep folder
-        // takes a stack of back presses. Starting at Downloads keeps cancelling to one or two.
         Uri start = startFolder();
         if (start != null) intent.putExtra(DocumentsContract.EXTRA_INITIAL_URI, start);
         startActivityForResult(intent, request);
